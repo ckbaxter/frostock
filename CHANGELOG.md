@@ -1,0 +1,13 @@
+# Changelog
+
+Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. Das Format folgt
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionierung
+[Semantic Versioning](https://semver.org/lang/de/). Die Android-App hat ein eigenes Changelog unter `android/CHANGELOG.md`.
+
+## [Unreleased]
+
+- Projekt angelegt: Konzept, Umsetzungsplan, Icon, Makefile und Release-Workflows.
+- Server: API nach `docs/api.md` mit Kopplung per Code, Gefrierschränken, Fächern, Artikeln, Kategorien, Einkauf, Einstellungen, Sync mit Epoch, Ereignisstrom, Export und Import (mit Backup).
+- Weboberfläche: Bestand nach Fächern, Schnellfilter, Kategorie-Filter, Detailblatt mit Schrittern, Einkauf, Kategorien, Mehr. Offline-Betrieb ist bewusst nicht vorgesehen.
+- Tests: 32 Server-Tests, Syntaxprüfung der Weboberfläche, Make-Ziele `test` und `run`, CI-Workflow `tests.yml`.
+- Android-App (eigenes Changelog in `android/CHANGELOG.md`).

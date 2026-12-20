@@ -1,0 +1,285 @@
+"""Tests der API: Kopplung, Bestand, Versionen, Sync, Einkauf, Export und Import."""
+
+import datetime as dt
+import json
+
+from frostock import auth, colors, dates
+from frostock.main import create_app
+
+
+def _iso(days: int) -> str:
+    return (dt.date.today() + dt.timedelta(days=days)).isoformat()
+
+
+# ---------- Kopplung und Anmeldung ----------
+
+def test_health_ohne_anmeldung(client):
+    client.headers.pop("Authorization")
+    r = client.get("/api/v1/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
+def test_api_ohne_token_ist_unauthorized(client):
+    client.headers.pop("Authorization")
+    r = client.get("/api/v1/freezers")
+    assert r.status_code == 401
+    assert r.json()["error"] == "unauthorized"
+
+
+def test_kopplungscode_nur_einmal_verwendbar(client):
+    app = client.app
+    code = auth.create_pairing_code(app.state.db)["code"]
+    client.headers.pop("Authorization")
+    assert client.post("/api/v1/devices/pair", json={"code": code, "name": "A"}).status_code == 201
+    r = client.post("/api/v1/devices/pair", json={"code": code, "name": "B"})
+    assert r.status_code == 400
+    assert r.json()["error"] == "code_invalid"
+
+
+def test_falscher_code_wird_nach_fuenf_versuchen_ungueltig(client):
+    app = client.app
+    real = auth.create_pairing_code(app.state.db)["code"]
+    wrong = "000000" if real != "000000" else "111111"
+    client.headers.pop("Authorization")
+    for _ in range(5):
+        assert client.post("/api/v1/devices/pair", json={"code": wrong, "name": "X"}).status_code == 400
+    assert client.post("/api/v1/devices/pair", json={"code": real, "name": "X"}).status_code == 400
+
+
+def test_geraet_kann_abgemeldet_werden(client):
+    devices = client.get("/api/v1/devices").json()
+    assert devices and "tokenHash" not in devices[0]
+    own = devices[0]["id"]
+    assert client.delete(f"/api/v1/devices/{own}").status_code == 204
+    assert client.get("/api/v1/freezers").status_code == 401
+
+
+# ---------- Gefrierschränke, Fächer, Kategorien ----------
+
+def test_fach_nummer_ist_je_geraet_eindeutig(client, seeded):
+    r = client.post("/api/v1/compartments", json={"freezerId": seeded["freezer"]["id"], "number": 1})
+    assert r.status_code == 422
+    assert "number" in r.json()["fields"]
+
+
+def test_gefrierschrank_mit_artikeln_nicht_loeschbar(client, seeded):
+    r = client.delete(f"/api/v1/freezers/{seeded['freezer']['id']}?version=1")
+    assert r.status_code == 409
+    assert r.json()["error"] == "in_use"
+
+
+def test_leerer_gefrierschrank_wird_mit_faechern_geloescht(client):
+    freezer = client.post("/api/v1/freezers", json={"name": "Leer"}).json()
+    client.post("/api/v1/compartments", json={"freezerId": freezer["id"], "number": 1})
+    assert client.delete(f"/api/v1/freezers/{freezer['id']}?version=1").status_code == 204
+    assert all(f["id"] != freezer["id"] for f in client.get("/api/v1/freezers").json())
+
+
+def test_kategorien_hoechstens_zwei_ebenen(client, seeded):
+    r = client.post("/api/v1/categories", json={"name": "Unter-Unter", "color": "#111111",
+                                                "parentId": seeded["rind"]["id"]})
+    assert r.status_code == 422
+
+
+def test_hauptkategorie_mit_unterkategorien_nicht_loeschbar(client, seeded):
+    r = client.delete(f"/api/v1/categories/{seeded['fleisch']['id']}?version=1")
+    assert r.status_code == 409
+
+
+def test_kategorie_loeschen_entfernt_nur_zuordnung(client, seeded):
+    assert client.delete(f"/api/v1/categories/{seeded['gemuese']['id']}?version=1").status_code == 204
+    erbsen = client.get(f"/api/v1/articles/{seeded['erbsen']['id']}").json()
+    assert erbsen["categoryIds"] == []
+    assert erbsen["name"] == "Erbsen"
+
+
+# ---------- Artikel, Haltbarkeit, Farben ----------
+
+def test_haltbarkeit_standard_sechs_monate(client, seeded):
+    lasagne = seeded["lasagne"]
+    assert lasagne["bestBefore"] == "2027-06-20"
+    assert dates.add_months(dt.date(2026, 8, 31), 6) == dt.date(2027, 2, 28)
+
+
+def test_farbe_folgt_unterkategorie(client, seeded):
+    lasagne = seeded["lasagne"]
+    assert lasagne["color"] == "#F9A95A"
+    assert lasagne["textColor"] == "#000000"
+    assert seeded["erbsen"]["color"] == "#3D8B40"
+
+
+def test_textfarbe_nach_kontrast():
+    assert colors.text_color_for("#B91C1C") == "#FFFFFF"
+    assert colors.text_color_for("#F5B07A") == "#000000"
+
+
+def test_status_bald_und_abgelaufen(client, seeded):
+    comp = seeded["comp1"]["id"]
+    bald = client.post("/api/v1/articles", json={
+        "name": "Bald", "frozenOn": _iso(-170), "bestBefore": _iso(10), "compartmentId": comp}).json()
+    alt = client.post("/api/v1/articles", json={
+        "name": "Alt", "frozenOn": _iso(-400), "bestBefore": _iso(-1), "compartmentId": comp}).json()
+    assert bald["status"] == "soon"
+    assert alt["status"] == "expired"
+    assert alt["daysLeft"] == -1
+
+
+def test_filter_status_und_kategorie(client, seeded):
+    expired = client.post("/api/v1/articles", json={
+        "name": "Abgelaufen", "frozenOn": _iso(-400), "bestBefore": _iso(-1),
+        "compartmentId": seeded["comp1"]["id"]}).json()
+    # Erbsen wurde im Januar eingefroren, die Haltbarkeit von sechs Monaten ist also schon abgelaufen
+    expired_names = sorted(a["name"] for a in client.get("/api/v1/articles?status=expired").json())
+    assert expired_names == ["Abgelaufen", "Erbsen"]
+
+    # Hauptkategorie Fleisch zählt die Unterkategorie Rindfleisch mit
+    fleisch = [a["name"] for a in client.get(f"/api/v1/articles?categoryId={seeded['fleisch']['id']}").json()]
+    assert fleisch == ["Lasagne"]
+
+    mehrere = [a["name"] for a in client.get(
+        f"/api/v1/articles?categoryId={seeded['fleisch']['id']}&categoryId={seeded['gemuese']['id']}").json()]
+    assert sorted(mehrere) == ["Erbsen", "Lasagne"]
+
+    suche = [a["name"] for a in client.get("/api/v1/articles?q=erb").json()]
+    assert suche == ["Erbsen"]
+    assert expired["id"] not in [a["id"] for a in client.get("/api/v1/articles?status=soon").json()]
+
+
+def test_menge_nie_unter_null(client, seeded):
+    lasagne = seeded["lasagne"]
+    r = client.post(f"/api/v1/articles/{lasagne['id']}/adjust",
+                    json={"field": "packs", "delta": -10, "version": lasagne["version"]})
+    assert r.status_code == 200
+    assert r.json()["packs"] == 0
+    assert r.json()["version"] == lasagne["version"] + 1
+
+
+def test_entnahme_legt_einkaufsliste_an(client, seeded):
+    lasagne = seeded["lasagne"]
+    client.post(f"/api/v1/articles/{lasagne['id']}/adjust",
+                json={"field": "packs", "delta": -1, "version": lasagne["version"], "addToShopping": True})
+    names = [s["name"] for s in client.get("/api/v1/shopping").json()]
+    assert names == ["Lasagne"]
+
+
+def test_umbuchen_protokolliert_verlauf(client, seeded):
+    lasagne = seeded["lasagne"]
+    moved = client.post(f"/api/v1/articles/{lasagne['id']}/move",
+                        json={"compartmentId": seeded["comp2"]["id"], "version": lasagne["version"]}).json()
+    assert moved["compartmentId"] == seeded["comp2"]["id"]
+    kinds = [m["kind"] for m in client.get(f"/api/v1/movements?articleId={lasagne['id']}").json()]
+    assert kinds[0] == "move"
+    assert "create" in kinds
+
+
+# ---------- Versionen und Konflikte ----------
+
+def test_veraltete_version_gibt_konflikt_mit_aktuellem_stand(client, seeded):
+    lasagne = seeded["lasagne"]
+    client.patch(f"/api/v1/articles/{lasagne['id']}", json={"version": lasagne["version"], "note": "A"})
+    r = client.patch(f"/api/v1/articles/{lasagne['id']}", json={"version": lasagne["version"], "note": "B"})
+    assert r.status_code == 409
+    body = r.json()
+    assert body["error"] == "version_conflict"
+    assert body["current"]["note"] == "A"
+    assert body["current"]["version"] == lasagne["version"] + 1
+
+
+def test_null_bei_pflichtfeld_wird_abgelehnt(client, seeded):
+    r = client.patch(f"/api/v1/articles/{seeded['lasagne']['id']}",
+                     json={"version": 1, "bestBefore": None})
+    assert r.status_code == 422
+
+
+def test_unbekanntes_feld_wird_abgelehnt(client, seeded):
+    r = client.post("/api/v1/freezers", json={"name": "X", "wasAuchImmer": 1})
+    assert r.status_code == 422
+
+
+# ---------- Sync ----------
+
+def test_sync_liefert_aenderungen_und_loeschungen(client, seeded):
+    first = client.get("/api/v1/sync?since=0").json()
+    assert len(first["articles"]) == 2
+    cursor = first["cursor"]
+
+    erbsen = seeded["erbsen"]
+    client.delete(f"/api/v1/articles/{erbsen['id']}?version={erbsen['version']}")
+    second = client.get(f"/api/v1/sync?since={cursor}").json()
+    assert [a["id"] for a in second["articles"]] == [erbsen["id"]]
+    assert second["articles"][0]["deletedAt"] is not None
+    assert second["cursor"] > cursor
+    assert second["movements"], "Löschungen erscheinen im Verlauf"
+
+
+def test_sync_epoch_aendert_sich_nach_import(client, seeded):
+    epoch = client.get("/api/v1/sync?since=0").json()["epoch"]
+    exported = client.get("/api/v1/export").json()
+    exported["confirm"] = "ERSETZEN"
+    assert client.post("/api/v1/import", json=exported).status_code == 200
+    assert client.get("/api/v1/sync?since=0").json()["epoch"] != epoch
+
+
+# ---------- Ereignisse ----------
+
+def test_events_braucht_anmeldung(client):
+    client.headers.pop("Authorization")
+    assert client.get("/api/v1/events").status_code == 401
+
+
+# ---------- Export und Import ----------
+
+def test_export_enthaelt_alles_ohne_tombstones(client, seeded):
+    erbsen = seeded["erbsen"]
+    client.delete(f"/api/v1/articles/{erbsen['id']}?version={erbsen['version']}")
+    data = client.get("/api/v1/export").json()
+    assert data["format"] == "frostock"
+    assert data["formatVersion"] == 1
+    names = [a["name"] for a in data["articles"]]
+    assert names == ["Lasagne"]
+
+
+def test_import_ohne_bestaetigung_wirkungslos(client, seeded):
+    data = client.get("/api/v1/export").json()
+    assert client.post("/api/v1/import", json=data).status_code == 422
+    assert len(client.get("/api/v1/articles").json()) == 2
+
+
+def test_import_ersetzt_und_stellt_wieder_her(client, seeded, tmp_path):
+    data = client.get("/api/v1/export").json()
+    client.delete(f"/api/v1/articles/{seeded['erbsen']['id']}?version={seeded['erbsen']['version']}")
+    data["confirm"] = "ERSETZEN"
+    assert client.post("/api/v1/import", json=data).status_code == 200
+    names = sorted(a["name"] for a in client.get("/api/v1/articles").json())
+    assert names == ["Erbsen", "Lasagne"]
+    assert list((client.app.state.db.path.parent).glob("backup-*.db")), "Sicherung vor dem Import"
+
+
+def test_import_unbekanntes_format(client):
+    r = client.post("/api/v1/import", json={"format": "anders", "formatVersion": 1, "confirm": "ERSETZEN"})
+    assert r.status_code == 422
+
+
+# ---------- Einkauf und Einstellungen ----------
+
+def test_einkauf_abhaken(client):
+    item = client.post("/api/v1/shopping", json={"name": "Brot"}).json()
+    r = client.patch(f"/api/v1/shopping/{item['id']}", json={"version": 1, "done": True})
+    assert r.status_code == 200
+    assert r.json()["done"] is True
+
+
+def test_schwelle_bald_faellig_ist_einstellbar(client, seeded):
+    client.patch("/api/v1/settings", json={"soonDays": 3})
+    assert client.get("/api/v1/settings").json()["soonDays"] == 3
+    assert seeded["lasagne"]["status"] == "ok"
+
+
+# ---------- Weboberfläche ----------
+
+def test_weboberflaeche_wird_ausgeliefert(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "<html" in r.text.lower()
+    assert client.get("/manifest.webmanifest").headers["content-type"].startswith("application/manifest+json")

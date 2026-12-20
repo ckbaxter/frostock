@@ -1,0 +1,224 @@
+package de.ckbaxter.frostock.data
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+
+/** Anzeige-Stand. Der Server ist die Quelle der Wahrheit, dieser Stand ist nur ein Cache. */
+data class State(
+    val freezers: List<Freezer> = emptyList(),
+    val compartments: List<Compartment> = emptyList(),
+    val categories: List<Category> = emptyList(),
+    val articles: List<Article> = emptyList(),
+    val shopping: List<ShoppingItem> = emptyList(),
+    val soonDays: Int = 30,
+    val loaded: Boolean = false,
+)
+
+data class ArticleDraft(
+    val name: String,
+    val packs: Int,
+    val grams: Int?,
+    val portions: Int?,
+    val frozenOn: String,
+    val bestBefore: String,
+    val note: String?,
+    val compartmentId: String,
+    val categoryIds: List<String>,
+)
+
+class Store(private val api: Api) {
+
+    private val mutex = Mutex()
+    private var cursor = 0L
+    private var epoch: String? = null
+
+    private val freezers = linkedMapOf<String, Freezer>()
+    private val compartments = linkedMapOf<String, Compartment>()
+    private val categories = linkedMapOf<String, Category>()
+    private val articles = linkedMapOf<String, Article>()
+    private val shopping = linkedMapOf<String, ShoppingItem>()
+    private var soonDays = 30
+
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    /** Holt alle Änderungen seit dem letzten Stand. Bei geänderter Epoch (z. B. nach Import) alles neu. */
+    suspend fun sync() = mutex.withLock {
+        var response = fetch(cursor)
+        if (epoch != null && response.epoch != epoch) {
+            clearAll()
+            response = fetch(0)
+        }
+        apply(response)
+    }
+
+    private suspend fun fetch(since: Long): SyncResponse {
+        val text = api.get("/sync", listOf("since" to since.toString()))
+        return api.json.decodeFromString(SyncResponse.serializer(), text)
+    }
+
+    private fun apply(r: SyncResponse) {
+        r.freezers.merge(freezers)
+        r.compartments.merge(compartments)
+        r.categories.merge(categories)
+        r.articles.merge(articles)
+        r.shoppingItems.merge(shopping)
+        soonDays = r.settings.soonDays
+        cursor = r.cursor
+        epoch = r.epoch
+        publish()
+    }
+
+    private fun <T : StoredRecord> List<T>.merge(target: MutableMap<String, T>) {
+        forEach { if (it.deletedAt != null) target.remove(it.id) else target[it.id] = it }
+    }
+
+    private fun clearAll() {
+        freezers.clear(); compartments.clear(); categories.clear(); articles.clear(); shopping.clear()
+        cursor = 0; epoch = null
+    }
+
+    private fun publish() {
+        _state.value = State(
+            freezers = freezers.values.sortedBy { it.sortOrder },
+            compartments = compartments.values.sortedWith(compareBy<Compartment>({ it.freezerId }, { it.number })),
+            categories = categories.values.sortedWith(compareBy<Category>({ it.parentId != null }, { it.sortOrder }, { it.name })),
+            articles = articles.values.toList(),
+            shopping = shopping.values.sortedWith(compareBy<ShoppingItem>({ it.done }, { it.name })),
+            soonDays = soonDays,
+            loaded = true,
+        )
+    }
+
+    /** Führt einen Schreibvorgang aus und holt danach den Stand, auch bei Fehlern (z. B. version_conflict). */
+    private suspend fun <T> write(block: suspend () -> T): T = try {
+        block()
+    } finally {
+        runCatching { sync() }
+    }
+
+    // --- Bestand ---
+
+    suspend fun createArticle(d: ArticleDraft) = write {
+        api.post("/articles", buildJsonObject {
+            put("name", d.name)
+            put("packs", d.packs)
+            d.grams?.let { put("grams", it) }
+            d.portions?.let { put("portions", it) }
+            put("frozenOn", d.frozenOn)
+            put("bestBefore", d.bestBefore)
+            d.note?.takeIf { it.isNotBlank() }?.let { put("note", it) }
+            put("compartmentId", d.compartmentId)
+            putJsonArray("categoryIds") { d.categoryIds.forEach { add(it) } }
+        })
+    }
+
+    suspend fun updateArticle(a: Article, name: String, note: String?, bestBefore: String, categoryIds: List<String>) = write {
+        api.patch("/articles/${a.id}", buildJsonObject {
+            put("version", a.version)
+            put("name", name)
+            put("note", note?.takeIf { it.isNotBlank() } ?: "")
+            put("bestBefore", bestBefore)
+            putJsonArray("categoryIds") { categoryIds.forEach { add(it) } }
+        })
+    }
+
+    suspend fun adjust(a: Article, field: String, delta: Int, addToShopping: Boolean) = write {
+        api.post("/articles/${a.id}/adjust", buildJsonObject {
+            put("field", field)
+            put("delta", delta)
+            put("version", a.version)
+            put("addToShopping", addToShopping)
+        })
+    }
+
+    suspend fun move(a: Article, compartmentId: String) = write {
+        api.post("/articles/${a.id}/move", buildJsonObject {
+            put("compartmentId", compartmentId)
+            put("version", a.version)
+        })
+    }
+
+    suspend fun deleteArticle(a: Article) = write {
+        api.delete("/articles/${a.id}", listOf("version" to a.version.toString()))
+    }
+
+    suspend fun history(articleId: String): List<Movement> {
+        val text = api.get("/movements", listOf("articleId" to articleId, "limit" to "50"))
+        return api.json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Movement.serializer()), text)
+    }
+
+    // --- Gefrierschränke und Fächer ---
+
+    suspend fun createFreezer(name: String) = write {
+        api.post("/freezers", buildJsonObject { put("name", name) })
+    }
+
+    suspend fun renameFreezer(f: Freezer, name: String) = write {
+        api.patch("/freezers/${f.id}", buildJsonObject { put("version", f.version); put("name", name) })
+    }
+
+    suspend fun deleteFreezer(f: Freezer) = write {
+        api.delete("/freezers/${f.id}", listOf("version" to f.version.toString()))
+    }
+
+    suspend fun createCompartment(freezerId: String, number: Int, label: String?) = write {
+        api.post("/compartments", buildJsonObject {
+            put("freezerId", freezerId)
+            put("number", number)
+            label?.takeIf { it.isNotBlank() }?.let { put("label", it) }
+        })
+    }
+
+    suspend fun deleteCompartment(c: Compartment) = write {
+        api.delete("/compartments/${c.id}", listOf("version" to c.version.toString()))
+    }
+
+    // --- Kategorien ---
+
+    suspend fun createCategory(name: String, color: String, parentId: String?) = write {
+        api.post("/categories", buildJsonObject {
+            put("name", name)
+            put("color", color)
+            parentId?.let { put("parentId", it) }
+        })
+    }
+
+    suspend fun updateCategory(c: Category, name: String, color: String) = write {
+        api.patch("/categories/${c.id}", buildJsonObject {
+            put("version", c.version)
+            put("name", name)
+            put("color", color)
+        })
+    }
+
+    suspend fun deleteCategory(c: Category) = write {
+        api.delete("/categories/${c.id}", listOf("version" to c.version.toString()))
+    }
+
+    // --- Einkauf ---
+
+    suspend fun addShopping(name: String) = write {
+        api.post("/shopping", buildJsonObject { put("name", name) })
+    }
+
+    suspend fun setShoppingDone(item: ShoppingItem, done: Boolean) = write {
+        api.patch("/shopping/${item.id}", buildJsonObject { put("version", item.version); put("done", done) })
+    }
+
+    suspend fun deleteShopping(item: ShoppingItem) = write {
+        api.delete("/shopping/${item.id}", listOf("version" to item.version.toString()))
+    }
+
+    // --- Einstellungen ---
+
+    suspend fun setSoonDays(days: Int) = write {
+        api.patch("/settings", buildJsonObject { put("soonDays", days) })
+    }
+}

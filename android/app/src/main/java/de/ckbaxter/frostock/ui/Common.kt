@@ -1,0 +1,116 @@
+package de.ckbaxter.frostock.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.ckbaxter.frostock.Container
+import de.ckbaxter.frostock.data.ApiException
+import de.ckbaxter.frostock.data.Article
+import de.ckbaxter.frostock.domain.Status
+
+/** Zugriff auf Container (Api, Store, Einstellungen) aus jeder Composable. */
+val LocalContainer = staticCompositionLocalOf<Container> { error("Container fehlt") }
+
+fun colorOf(hex: String): Color = try {
+    Color(android.graphics.Color.parseColor(hex))
+} catch (e: IllegalArgumentException) {
+    Color(0xFF6B7280)
+}
+
+fun textColorOf(hex: String): Color =
+    if (hex.equals("#FFFFFF", ignoreCase = true)) Color.White else Color.Black
+
+/** Kurze, verständliche Meldung für einen API-Fehler. */
+fun ApiException.userMessage(): String = when (code) {
+    "version_conflict" -> "Der Eintrag wurde inzwischen geändert und neu geladen. Bitte erneut versuchen."
+    "in_use" -> message
+    "unauthorized" -> "Die Kopplung ist abgelaufen. Bitte das Gerät neu koppeln."
+    else -> message.ifBlank { "Fehler beim Speichern." }
+}
+
+fun Throwable.userMessage(): String = when (this) {
+    is ApiException -> userMessage()
+    else -> "Keine Verbindung zum Server."
+}
+
+/** Artikel-Pille wie im Bestand: Hintergrund nach Kategorie, Status als Kennzeichen. */
+@Composable
+fun ArticlePill(article: Article, dense: Boolean, onClick: () -> Unit) {
+    val bg = colorOf(article.color)
+    val fg = textColorOf(article.textColor)
+    val pad = if (dense) PaddingValues(horizontal = 8.dp, vertical = 4.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    Column(
+        modifier = Modifier
+            .background(bg, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(pad),
+    ) {
+        Text(article.name, color = fg, fontWeight = FontWeight.SemiBold, fontSize = if (dense) 13.sp else 15.sp)
+        Text(quantityLine(article), color = fg, fontSize = if (dense) 11.sp else 13.sp)
+        StatusTag(article, fg)
+    }
+}
+
+fun quantityLine(a: Article): String {
+    val parts = mutableListOf<String>()
+    parts += if (a.packs == 1) "1 Pkg" else "${a.packs} Pkg"
+    a.grams?.let { parts += "$it g" }
+    a.portions?.let { parts += "$it Port." }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+fun StatusTag(a: Article, fg: Color) {
+    val (label, tint) = when (a.status) {
+        "expired" -> "abgel." to Color(0xFFB91C1C)
+        "soon" -> "${a.daysLeft} T" to Color(0xFF92400E)
+        else -> return
+    }
+    Row(
+        modifier = Modifier
+            .padding(top = 2.dp)
+            .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+fun statusLabel(s: String): String = when (s) {
+    "expired" -> "Abgelaufen"
+    "soon" -> "Bald fällig"
+    else -> "In Ordnung"
+}
+
+fun statusOf(s: String): Status = when (s) {
+    "expired" -> Status.EXPIRED
+    "soon" -> Status.SOON
+    else -> Status.OK
+}
+
+@Composable
+fun SectionTitle(text: String, detail: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+fun Modifier.dot(color: Color) = this.background(color, RoundedCornerShape(4.dp)).size(14.dp)

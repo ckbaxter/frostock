@@ -1,0 +1,189 @@
+package de.ckbaxter.frostock.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import de.ckbaxter.frostock.data.Compartment
+import de.ckbaxter.frostock.data.Freezer
+import de.ckbaxter.frostock.data.State
+import kotlinx.coroutines.launch
+
+/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Abmelden. */
+@Composable
+fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
+    val c = LocalContainer.current
+    val scope = rememberCoroutineScope()
+    var dense by remember { mutableStateOf(c.prefs.density == "dicht") }
+    var soonText by remember(state.soonDays) { mutableStateOf(state.soonDays.toString()) }
+    var newFreezer by remember { mutableStateOf("") }
+    var renaming by remember { mutableStateOf<Freezer?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var deletingFreezer by remember { mutableStateOf<Freezer?>(null) }
+    var deletingCompartment by remember { mutableStateOf<Compartment?>(null) }
+    var confirmLogout by remember { mutableStateOf(false) }
+
+    fun act(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } catch (e: Exception) {
+                notify(e.userMessage())
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SectionTitle("Ansicht")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Dichte Ansicht (mehr Artikel pro Bildschirm)", modifier = Modifier.weight(1f))
+            Switch(
+                checked = dense,
+                onCheckedChange = {
+                    dense = it
+                    c.prefs.density = if (it) "dicht" else "grosszuegig"
+                },
+            )
+        }
+
+        SectionTitle("Warnung")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = soonText,
+                onValueChange = { soonText = it.filter(Char::isDigit).take(3) },
+                label = { Text("„Bald fällig“ ab Tagen vor Ablauf") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                enabled = soonText.toIntOrNull() != null,
+                onClick = { act { c.store.setSoonDays(soonText.toInt()) } },
+            ) { Text("Speichern") }
+        }
+
+        SectionTitle("Gefrierschränke")
+        state.freezers.forEach { f ->
+            val compartments = state.compartments.filter { it.freezerId == f.id }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(f.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = { renaming = f; renameText = f.name }) { Text("Umbenennen") }
+                        OutlinedButton(onClick = { deletingFreezer = f }) { Text("Löschen") }
+                    }
+                    compartments.forEach { comp ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Fach ${comp.number}" + (comp.label?.let { " · $it" } ?: ""), modifier = Modifier.weight(1f))
+                            OutlinedButton(onClick = { deletingCompartment = comp }) { Text("Entfernen") }
+                        }
+                    }
+                    OutlinedButton(onClick = {
+                        val next = (compartments.maxOfOrNull { it.number } ?: 0) + 1
+                        act { c.store.createCompartment(f.id, next, null) }
+                    }) { Text("Fach hinzufügen") }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = newFreezer,
+                onValueChange = { newFreezer = it.take(40) },
+                label = { Text("Neuer Gefrierschrank") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                enabled = newFreezer.isNotBlank(),
+                onClick = {
+                    val name = newFreezer.trim()
+                    newFreezer = ""
+                    act { c.store.createFreezer(name) }
+                },
+            ) { Text("Anlegen") }
+        }
+
+        SectionTitle("Gerät")
+        Text("Dieses Gerät ist mit dem Server gekoppelt.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
+    }
+
+    renaming?.let { f ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Umbenennen") },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it.take(40) },
+                    singleLine = true,
+                    label = { Text("Name") },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = renameText.trim()
+                    renaming = null
+                    if (name.isNotEmpty()) act { c.store.renameFreezer(f, name) }
+                }) { Text("Speichern") }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
+        )
+    }
+
+    deletingFreezer?.let { f ->
+        ConfirmDialog(
+            title = "Gefrierschrank löschen?",
+            text = "„${f.name}“ wird entfernt. Das geht nur, wenn keine Artikel mehr darin liegen.",
+            confirmLabel = "Löschen",
+            onConfirm = { deletingFreezer = null; act { c.store.deleteFreezer(f) } },
+            onDismiss = { deletingFreezer = null },
+        )
+    }
+
+    deletingCompartment?.let { comp ->
+        ConfirmDialog(
+            title = "Fach entfernen?",
+            text = "Fach ${comp.number} wird entfernt. Das geht nur, wenn es leer ist.",
+            confirmLabel = "Entfernen",
+            onConfirm = { deletingCompartment = null; act { c.store.deleteCompartment(comp) } },
+            onDismiss = { deletingCompartment = null },
+        )
+    }
+
+    if (confirmLogout) {
+        ConfirmDialog(
+            title = "Abmelden?",
+            text = "Dieses Gerät muss danach mit einem neuen Kopplungscode wieder verbunden werden.",
+            confirmLabel = "Abmelden",
+            onConfirm = { confirmLogout = false; onLogout() },
+            onDismiss = { confirmLogout = false },
+        )
+    }
+}
