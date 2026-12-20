@@ -6,9 +6,11 @@ Transaktion (db.tx), lesende in db.read. Verschachtelte Transaktionen gibt es ni
 
 from __future__ import annotations
 
+import datetime as dt
 import secrets
 import sqlite3
 import threading
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -117,6 +119,49 @@ CREATE TABLE IF NOT EXISTS pairing_code (
 """
 
 
+# Standardkategorien nach Frizor (Hauptkategorie, Unterkategorien). Farben sind Näherungen aus dem Screenshot
+# und lassen sich in der App jederzeit ändern. Angelegt wird einmal beim ersten Start einer Datenbank.
+DEFAULT_CATEGORIES = [
+    ("Vorspeisen", "#2196F3", []),
+    ("Gemüse", "#3D8B40", [("Kräuter", "#1B5E20")]),
+    ("Fleisch", "#B91C1C", [
+        ("Schweinefleisch", "#F7B98B"), ("Rindfleisch", "#F9A95A"), ("Geflügel", "#FF9F30"),
+        ("Anderes Fleisch", "#FF8000"), ("Grillfleisch", "#FF00FF"),
+    ]),
+    ("Fische", "#F0A0A0", []),
+    ("Beilagen", "#8B4513", []),
+    ("Einzelne Gerichte", "#800080", []),
+    ("Desserts", "#008080", []),
+    ("Vielfältig", "#888888", []),
+]
+
+
+def _insert_category(conn: sqlite3.Connection, name: str, color: str, parent_id: str | None, sort_order: int) -> str:
+    seq = int(conn.execute("SELECT value FROM meta WHERE key = 'seq'").fetchone()[0]) + 1
+    conn.execute("UPDATE meta SET value = ? WHERE key = 'seq'", (str(seq),))
+    cat_id = str(uuid.uuid4())
+    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    conn.execute(
+        "INSERT INTO category (id, name, color, parent_id, sort_order, version, seq, updated_at, deleted_at) "
+        "VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL)",
+        (cat_id, name, color, parent_id, sort_order, seq, now),
+    )
+    return cat_id
+
+
+def seed_default_categories(conn: sqlite3.Connection) -> None:
+    if conn.execute("SELECT 1 FROM meta WHERE key = 'categories_seeded'").fetchone():
+        return
+    order = 0
+    for name, color, subs in DEFAULT_CATEGORIES:
+        parent = _insert_category(conn, name, color, None, order)
+        order += 1
+        for sub_name, sub_color in subs:
+            _insert_category(conn, sub_name, sub_color, parent, order)
+            order += 1
+    conn.execute("INSERT INTO meta (key, value) VALUES ('categories_seeded', '1')")
+
+
 class Database:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -130,6 +175,7 @@ class Database:
         self.conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('seq', '0')")
         self.conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('epoch', ?)", (secrets.token_hex(8),))
         self.conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('soonDays', '30')")
+        seed_default_categories(self.conn)
 
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
