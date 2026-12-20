@@ -7,7 +7,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 ## [1.2.0] - 2026-12-20
 
 - Mehr: Gefrierschränke lassen sich mit Pfeilen umsortieren. Die Reihenfolge gilt für dieses Gerät (Tabs im Bestand). Name und Pfeile stehen in einer Zeile, Umbenennen und Löschen darunter, damit der Name nicht umbricht.
-- Mehr: Die Einstellung „Bald fällig“ bestätigt das Speichern mit einer Meldung und prüft den Bereich (1 bis 365 Tage).
+- Mehr: Die Einstellung „Bald fällig“ prüft den Bereich (1 bis 365 Tage) und bestätigt das Speichern direkt am Feld („Gespeichert ✓“), auch wenn die Tastatur offen ist. Die Tastatur wird beim Speichern geschlossen.
 - „Gesamt“ ist kein eigener Menüpunkt mehr, sondern der erste Tab im Bestand (Gesamt, Rechts, Links). Dort lässt sich nach Gefrierschrank oder Kategorie gruppieren, und jedes Fach hat sein Plus.
 
 ## [1.1.0] - 2026-12-20
