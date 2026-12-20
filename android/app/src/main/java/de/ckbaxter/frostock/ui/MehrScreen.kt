@@ -30,6 +30,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.frostock.data.Compartment
 import de.ckbaxter.frostock.data.Freezer
@@ -43,6 +45,10 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     val scope = rememberCoroutineScope()
     var dense by remember { mutableStateOf(c.prefs.density == "dicht") }
     var soonText by remember(state.soonDays) { mutableStateOf(state.soonDays.toString()) }
+    /** Rückmeldung direkt am Feld: Die Tastatur verdeckt sonst die Meldung unten. */
+    val soonSaved = soonText == state.soonDays.toString()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var newFreezer by remember { mutableStateOf("") }
     var renaming by remember { mutableStateOf<Freezer?>(null) }
     var renameText by remember { mutableStateOf("") }
@@ -98,16 +104,23 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
                 label = { Text("„Bald fällig“ ab Tagen vor Ablauf") },
                 singleLine = true,
                 isError = soonText.isNotEmpty() && soonText.toIntOrNull() !in 1..365,
-                supportingText = { Text("1 bis 365 Tage") },
+                supportingText = {
+                    when {
+                        soonSaved -> Text("Gespeichert ✓", color = MaterialTheme.colorScheme.primary)
+                        else -> Text("1 bis 365 Tage")
+                    }
+                },
                 modifier = Modifier.weight(1f),
             )
             Button(
-                enabled = soonText.toIntOrNull() in 1..365,
+                enabled = soonText.toIntOrNull() in 1..365 && !soonSaved,
                 onClick = {
                     val days = soonText.toInt()
+                    focusManager.clearFocus()
+                    keyboard?.hide()
                     act("Gespeichert: „Bald fällig“ ab $days Tagen vor Ablauf.") { c.store.setSoonDays(days) }
                 },
-            ) { Text("Speichern") }
+            ) { Text(if (soonSaved) "Gespeichert" else "Speichern") }
         }
 
         SectionTitle("Gefrierschränke")
@@ -131,6 +144,8 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
                         IconButton(enabled = index < freezers.size - 1, onClick = { move(1) }) {
                             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "${f.name} nach unten")
                         }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { renaming = f; renameText = f.name }) { Text("Umbenennen") }
                         OutlinedButton(onClick = { deletingFreezer = f }) { Text("Löschen") }
                     }
