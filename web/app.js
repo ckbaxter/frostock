@@ -594,6 +594,10 @@ function viewMehr() {
 
 function openDialog(title, body, foot = "") {
   const dlg = $("#dlg");
+  // Jeder neue Dialog ist zunächst kein Artikel-Dialog. Sonst überschreibt refreshDetail() nach einem Sync
+  // z. B. den Kategorie-Filter mit dem zuletzt geöffneten Artikel.
+  delete dlg.dataset.article;
+  ui.detailId = null;
   dlg.innerHTML = `
     <div class="dlg-head"><h3>${esc(title)}</h3><button class="btn small" data-close aria-label="Schließen">✕</button></div>
     <div class="dlg-body">${body}</div>
@@ -605,8 +609,20 @@ function openDialog(title, body, foot = "") {
 function closeDialog() {
   const dlg = $("#dlg");
   if (dlg.open) dlg.close();
+  delete dlg.dataset.article;
   ui.detailId = null;
 }
+
+/* Der Dialog kann auch ohne closeDialog() zugehen (Esc, Zurück-Geste am Tablet). Dann den Artikelbezug ebenfalls lösen.
+   Das close-Ereignis kommt asynchron: Wurde der Dialog inzwischen neu geöffnet, bleibt dessen Zustand unberührt. */
+document.addEventListener("DOMContentLoaded", () => {
+  $("#dlg").addEventListener("close", () => {
+    const dlg = $("#dlg");
+    if (dlg.open) return;
+    delete dlg.dataset.article;
+    ui.detailId = null;
+  });
+});
 
 function stepper(articleId, article, field) {
   const steps = ADJUST_STEPS[field];
@@ -739,17 +755,19 @@ function articleDetailHtml(a) {
 function openArticleDetail(id) {
   const a = state.articles.get(id);
   if (!a) return;
-  ui.detailId = id;
   const dlg = openDialog(a.name, articleDetailHtml(a), `
     <button class="btn danger" data-article-del="${a.id}">Löschen</button>
     <button class="btn" data-article-edit="${a.id}">Bearbeiten</button>
     <button class="btn primary" data-close>Fertig</button>`);
+  ui.detailId = id;
   dlg.dataset.article = id;
   loadHistory(id);
 }
 
 function refreshDetail() {
-  if (!ui.detailId || !$("#dlg").open) return;
+  const dlg = $("#dlg");
+  // Nur auffrischen, wenn im offenen Dialog tatsächlich dieser Artikel angezeigt wird
+  if (!ui.detailId || !dlg.open || dlg.dataset.article !== ui.detailId) return;
   const a = state.articles.get(ui.detailId);
   if (!a) { closeDialog(); return; }
   const body = $("#dlg .dlg-body");

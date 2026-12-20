@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Weboberfläche: Der Kategorie-Filter zeigt nach einem zuvor geöffneten Artikel nicht mehr dessen Fenster. Der Artikel-Dialog wurde bei der nächsten Aktualisierung (Sync) in jedes später geöffnete Fenster geschrieben, wenn er per Esc oder Geste statt mit „Fertig“ geschlossen worden war.
+
 ## [1.2.1] - 2026-12-20
 
 - Graue Kacheln und Kategoriechips (z. B. „Vielfältig“) haben jetzt weiße statt schwarzer Schrift. Die Regel liegt im Server (`textColor`), die Weboberfläche nutzt sie auch im Artikelformular.
