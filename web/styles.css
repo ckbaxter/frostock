@@ -101,6 +101,7 @@ button { cursor: pointer; }
   flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
   background: #fff; font-size: 14px; white-space: nowrap;
 }
+.chips.wrap { flex-wrap: wrap; overflow-x: visible; }
 .chip[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
 .chip .n { font-weight: 700; margin-left: 4px; }
 .chip.soon .n { color: var(--soon); }

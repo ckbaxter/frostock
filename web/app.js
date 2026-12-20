@@ -744,16 +744,14 @@ function articleDetailHtml(a) {
     </form>
     <label class="row" style="margin:8px 0 12px;font-size:14px"><input type="checkbox" data-shop-on-take ${localStorage.getItem("frostock.shopOnTake") === "1" ? "checked" : ""}> Beim Entnehmen auf die Einkaufsliste setzen</label>
     <div class="card" style="margin:0 0 12px">
-      <b>Umbuchen</b>
-      <div class="row" style="margin-top:6px">
-        <select data-move-target class="grow" style="max-width:360px">
-          ${orderedFreezers().map((f) => `
-            <optgroup label="${esc(f.name)}">${compartmentsOf(f.id).map((c) => `
-              <option value="${c.id}" ${c.id === a.compartmentId ? "selected" : ""}>Fach ${c.number}${c.label ? " · " + esc(c.label) : ""}</option>`).join("")}
-            </optgroup>`).join("")}
-        </select>
-        <button class="btn" data-move="${a.id}">Umbuchen</button>
-      </div>
+      <b>Umbuchen</b> <span class="muted" style="font-size:13px">Ziel-Fach antippen</span>
+      ${orderedFreezers().map((f) => `
+        <div style="margin-top:8px"><span class="muted" style="font-size:13px">${esc(f.name)}</span>
+          <div class="chips wrap" style="padding:4px 0 0">${compartmentsOf(f.id).map((c) => c.id === a.compartmentId
+            ? `<span class="chip" aria-pressed="true" style="cursor:default;display:inline-flex;align-items:center">Fach ${c.number}${c.label ? " · " + esc(c.label) : ""} (hier)</span>`
+            : `<button type="button" class="chip" data-move="${a.id}|${c.id}">Fach ${c.number}${c.label ? " · " + esc(c.label) : ""}</button>`).join("")
+          || '<span class="muted">Keine Fächer</span>'}</div>
+        </div>`).join("")}
     </div>
     <div class="card" style="margin:0 0 12px" id="history"><b>Verlauf</b><p class="muted">Lade …</p></div>`;
 }
@@ -777,6 +775,11 @@ function refreshDetail() {
   const a = state.articles.get(ui.detailId);
   if (!a) { closeDialog(); return; }
   const body = $("#dlg .dlg-body");
+  const active = document.activeElement;
+  if (active && body.contains(active) && active.matches("input:not([type=checkbox]), select, textarea")) {
+    // Während getippt wird nicht neu zeichnen, sonst geht die Eingabe verloren. Der nächste Sync holt es nach.
+    return;
+  }
   const scroll = body.scrollTop;
   body.innerHTML = articleDetailHtml(a);
   body.scrollTop = scroll;
@@ -892,9 +895,9 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (d.move) {
-      const target = $("[data-move-target]").value;
-      if (target === state.articles.get(d.move)?.compartmentId) return toast("Der Artikel liegt schon in diesem Fach.");
-      await openMove(d.move, target);
+      const [id, target] = d.move.split("|");
+      if (target === state.articles.get(id)?.compartmentId) return toast("Der Artikel liegt schon in diesem Fach.");
+      await openMove(id, target);
       return;
     }
     if (d.articleEdit) { closeDialog(); openArticleForm(state.articles.get(d.articleEdit)); return; }
