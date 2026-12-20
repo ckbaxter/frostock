@@ -126,6 +126,8 @@ label.field > span { display: block; font-size: 14px; color: var(--muted); margi
 
 .stepper { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .stepper .val { min-width: 64px; text-align: center; font-weight: 700; font-size: 18px; }
+.stepper input.val { width: 76px; min-width: 0; padding-left: 4px; padding-right: 4px; -moz-appearance: textfield; }
+.stepper input.val::-webkit-outer-spin-button, .stepper input.val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .stepper .name { min-width: 92px; font-size: 14px; color: var(--muted); }
 .stepper input { min-height: var(--tap); }
 .stepper button {

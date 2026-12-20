@@ -137,10 +137,13 @@ class Store(private val api: Api) {
     }
 
     /** Gewicht von Hand setzen (Detailblatt). null entfernt die Angabe. */
-    suspend fun setGrams(a: Article, grams: Int?) = write {
+    suspend fun setGrams(a: Article, grams: Int?) = setAmount(a, "grams", grams)
+
+    /** Menge direkt setzen: "packs", "grams" oder "portions". null entfernt Gramm bzw. Portionen. */
+    suspend fun setAmount(a: Article, field: String, value: Int?) = write {
         api.patch("/articles/${a.id}", buildJsonObject {
             put("version", a.version)
-            put("grams", grams?.let { JsonPrimitive(it) } ?: JsonNull)
+            put(field, value?.let { JsonPrimitive(it) } ?: JsonNull)
         })
     }
 

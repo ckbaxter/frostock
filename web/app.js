@@ -596,7 +596,7 @@ function openDialog(title, body, foot = "") {
   const dlg = $("#dlg");
   // Jeder neue Dialog ist zunächst kein Artikel-Dialog. Sonst überschreibt refreshDetail() nach einem Sync
   // z. B. den Kategorie-Filter mit dem zuletzt geöffneten Artikel.
-  delete dlg.dataset.article;
+  delete dlg.dataset.detail;
   ui.detailId = null;
   dlg.innerHTML = `
     <div class="dlg-head"><h3>${esc(title)}</h3><button class="btn small" data-close aria-label="Schließen">✕</button></div>
@@ -609,7 +609,7 @@ function openDialog(title, body, foot = "") {
 function closeDialog() {
   const dlg = $("#dlg");
   if (dlg.open) dlg.close();
-  delete dlg.dataset.article;
+  delete dlg.dataset.detail;
   ui.detailId = null;
 }
 
@@ -619,7 +619,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#dlg").addEventListener("close", () => {
     const dlg = $("#dlg");
     if (dlg.open) return;
-    delete dlg.dataset.article;
+    delete dlg.dataset.detail;
     ui.detailId = null;
   });
 });
@@ -631,22 +631,22 @@ function stepper(articleId, article, field) {
     <div class="stepper" style="margin-bottom:10px">
       <span class="name">${FIELD_LABEL[field]}</span>
       ${steps.filter((s) => s < 0).map((s) => `<button data-adj="${articleId}|${field}|${s}">${s}</button>`).join("")}
-      <span class="val" data-val="${field}">${value}</span>
+      <input class="val" type="number" min="0" max="9999" inputmode="numeric" enterkeyhint="done"
+        data-setval="${articleId}|${field}" value="${value}" aria-label="${FIELD_LABEL[field]}">
       ${steps.filter((s) => s > 0).map((s) => `<button data-adj="${articleId}|${field}|${s}">+${s}</button>`).join("")}
     </div>`;
 }
 
-/* Anlegen: Packungen und Portionen mit Stepper, Gramm von Hand. Die Stepper-Werte stehen in versteckten Feldern
-   gleichen Namens, damit das Absenden dieselbe Logik nutzt wie beim Ändern. */
+/* Anlegen: Packungen und Portionen mit Stepper und direkt eingebbarer Zahl, Gramm von Hand. */
 function newArticleForm() {
   const today = todayIso();
   const counter = (field, value, label) => `
     <div class="stepper" style="margin-bottom:10px">
       <span class="name">${label}</span>
       ${ADJUST_STEPS[field].filter((s) => s < 0).map((s) => `<button type="button" data-newadj="${field}|${s}">${s}</button>`).join("")}
-      <span class="val" data-val="${field}">${value ?? 0}</span>
+      <input class="val" type="number" name="${field}" min="${field === "packs" ? 1 : 0}" max="9999" inputmode="numeric"
+        enterkeyhint="done" value="${value ?? ""}" placeholder="0" aria-label="${label}">
       ${ADJUST_STEPS[field].filter((s) => s > 0).map((s) => `<button type="button" data-newadj="${field}|${s}">+${s}</button>`).join("")}
-      <input type="hidden" name="${field}" value="${value ?? ""}">
     </div>`;
   return `
     ${counter("packs", 1, "Packungen")}
@@ -708,7 +708,6 @@ function openArticleForm(article = null, presetCompartmentId = null) {
       const min = field === "packs" ? 1 : 0;
       const next = Math.max(min, Number(input.value || 0) + Number(delta));
       input.value = next === 0 && field !== "packs" ? "" : String(next);
-      button.closest(".stepper").querySelector(".val").textContent = input.value || "0";
     });
   }
   const frozen = form.querySelector("[name=frozenOn]");
@@ -764,14 +763,14 @@ function openArticleDetail(id) {
     <button class="btn" data-article-edit="${a.id}">Bearbeiten</button>
     <button class="btn primary" data-close>Fertig</button>`);
   ui.detailId = id;
-  dlg.dataset.article = id;
+  dlg.dataset.detail = id; // nicht data-article: das ist der Klick-Auslöser für „Artikel öffnen“
   loadHistory(id);
 }
 
 function refreshDetail() {
   const dlg = $("#dlg");
   // Nur auffrischen, wenn im offenen Dialog tatsächlich dieser Artikel angezeigt wird
-  if (!ui.detailId || !dlg.open || dlg.dataset.article !== ui.detailId) return;
+  if (!ui.detailId || !dlg.open || dlg.dataset.detail !== ui.detailId) return;
   const a = state.articles.get(ui.detailId);
   if (!a) { closeDialog(); return; }
   const body = $("#dlg .dlg-body");
@@ -1004,6 +1003,33 @@ document.addEventListener("input", (event) => {
     ui.q = event.target.value;
     $("#dyn").innerHTML = viewHtml();
   }
+});
+
+document.addEventListener("change", async (event) => {
+  const input = event.target.closest("[data-setval]");
+  if (!input) return;
+  const [id, field] = input.dataset.setval.split("|");
+  const a = state.articles.get(id);
+  if (!a) return;
+  const raw = input.value.trim();
+  const value = raw === "" ? 0 : Number(raw);
+  if (!Number.isInteger(value) || value < 0 || value > 9999) {
+    toast(`${FIELD_LABEL[field]} als Zahl von 0 bis 9999 eingeben.`);
+    input.value = a[field] ?? 0;
+    return;
+  }
+  if (value === (a[field] ?? 0)) return;
+  input.blur();
+  try {
+    await write(() => api("PATCH", `/articles/${id}`, { version: a.version, [field]: value }), "Gespeichert.");
+  } catch (err) {
+    // Meldung kommt aus write()
+  }
+});
+
+/* Enter in einer Mengen-Zahl: übernehmen (löst change aus) statt nichts zu tun */
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.target.matches?.("[data-setval]")) event.target.blur();
 });
 
 document.addEventListener("submit", async (event) => {
