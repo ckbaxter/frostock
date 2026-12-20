@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-20
+
 - Detailblatt: Packungen und Portionen nur noch mit −1/+1. Das Gewicht wird von Hand eingegeben und mit „Übernehmen“ gespeichert. Portionen und Gewicht sind auch bei bestehenden Artikeln ohne diese Angaben da.
 - Artikel bearbeiten: Packungen, Portionen, Gramm und Einfrierdatum lassen sich ändern, also auch nachträglich ergänzen (braucht Server ab der nächsten Version).
 - Daten in deutscher Schreibweise (TT.MM.JJJJ), Einfrier- und Haltbarkeitsdatum werden über einen Kalender gewählt. Der Verlauf zeigt die Uhrzeit in Ortszeit.
