@@ -4,6 +4,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Graue Kacheln und Kategoriechips haben weiße statt schwarzer Schrift (die Farbe kommt vom Server, das Artikelformular rechnet gleich).
 ## [1.2.1] - 2026-12-20
 
 - Mehr: Der Name eines Gefrierschranks bricht nicht mehr buchstabenweise um. Name und Pfeile stehen in einer Zeile, Umbenennen und Löschen darunter.

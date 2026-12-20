@@ -55,6 +55,8 @@ function textOn(hex) {
   const c = safeColor(hex);
   const lin = (i) => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const lum = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+  const ch = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  if (Math.max(...ch) - Math.min(...ch) <= 32 && lum <= 0.35) return "#FFFFFF"; /* Grau: immer weiße Schrift */
   return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#000000" : "#FFFFFF";
 }
 const sortByName = (a, b) => a.name.localeCompare(b.name, "de");

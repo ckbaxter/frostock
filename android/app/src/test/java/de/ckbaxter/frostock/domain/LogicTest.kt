@@ -38,6 +38,13 @@ class LogicTest {
     }
 
     @Test
+    fun textfarbeAufGrauIstWeiss() {
+        assertEquals("#FFFFFF", textColorFor("#888888"))
+        assertEquals("#FFFFFF", textColorFor("#6B7280"))
+        assertEquals("#000000", textColorFor("#CCCCCC"))
+    }
+
+    @Test
     fun ungueltigeFarbeWirftFehler() {
         var thrown = false
         try { textColorFor("rot") } catch (e: IllegalArgumentException) { thrown = true }
