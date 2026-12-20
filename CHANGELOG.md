@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-20
+
 - Projekt angelegt: Konzept, Umsetzungsplan, Icon, Makefile und Release-Workflows.
 - Server: API nach `docs/api.md` mit Kopplung per Code, Gefrierschränken, Fächern, Artikeln, Kategorien, Einkauf, Einstellungen, Sync mit Epoch, Ereignisstrom, Export und Import (mit Backup).
 - Weboberfläche: Bestand nach Fächern, Schnellfilter, Kategorie-Filter, Detailblatt mit Schrittern, Einkauf, Kategorien, Mehr. Offline-Betrieb ist bewusst nicht vorgesehen.
