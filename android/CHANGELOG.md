@@ -5,6 +5,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 ## [Unreleased]
 
 - Bestand: Status (abgelaufen, Tage bis fällig) in der Mengenzeile statt darunter, Kacheln kompakter, Fächer als Kästen mit zentrierter Überschrift und Artikelzahl (wie im Mockup).
+
 ## [1.0.0] - 2026-12-20
 - Kopplung mit dem Server per Code, Gerätename und Server-Adresse.
 - Bestand nach Gefrierschränken und Fächern, mit Status-Filtern, Kategorie-Filter und Suche.
