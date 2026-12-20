@@ -74,6 +74,7 @@ class ArticleIn(Base):
 class ArticlePatch(Base):
     version: int
     name: Name80 | None = None
+    packs: int | None = Field(default=None, ge=0, le=9999)
     grams: int | None = Field(default=None, ge=0, le=100000)
     portions: int | None = Field(default=None, ge=0, le=9999)
     frozen_on: dt.date | None = None

@@ -60,4 +60,22 @@ class LogicTest {
         assertTrue(matchesCategoryFilter(listOf("gemuese"), emptySet(), parents))
         assertTrue(matchesCategoryFilter(listOf("gemuese"), setOf("fleisch", "gemuese"), parents))
     }
+
+    @Test
+    fun datumDeutsch() {
+        assertEquals("20.06.2027", germanDate("2027-06-20"))
+        assertEquals("05.01.2026", germanDate(LocalDate.of(2026, 1, 5)))
+        assertEquals("kaputt", germanDate("kaputt"))
+    }
+
+    @Test
+    fun zeitstempelInOrtszeit() {
+        assertEquals("20.12.2026 22:39", germanDateTime("2026-12-20T21:39:05Z", java.time.ZoneId.of("Europe/Berlin")))
+    }
+
+    @Test
+    fun kalenderMillisHinUndZurueck() {
+        val d = LocalDate.of(2027, 3, 31)
+        assertEquals(d, fromPickerMillis(toPickerMillis(d)))
+    }
 }

@@ -180,9 +180,10 @@ def create_article(body: ArticleIn, db: Database = Depends(get_db), device: dict
 
 @api.patch("/articles/{article_id}")
 def patch_article(article_id: str, body: ArticlePatch, db: Database = Depends(get_db),
-                  _: dict = Depends(get_device)) -> dict:
+                  device: dict = Depends(get_device)) -> dict:
     return service.update_article(db, article_id, body.version,
-                                  _changes(body, not_null={"name", "frozen_on", "best_before"}))
+                                  _changes(body, not_null={"name", "packs", "frozen_on", "best_before"}),
+                                  device["name"])
 
 
 @api.delete("/articles/{article_id}", status_code=204)

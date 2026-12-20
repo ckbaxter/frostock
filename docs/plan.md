@@ -9,7 +9,7 @@ Dieses Dokument ist der Plan für die Umsetzung. Die Mockups liegen als Claude-A
 - Gefriergeräte mit frei wählbarem Namen, je Gerät nummerierte Fächer
 - Artikel mit Packungen (Stück), Gramm, Portionen (eigene Felder), Einfrierdatum, Haltbarkeitsdatum, Notiz, optionalem Foto
 - Haltbarkeit standardmäßig 6 Monate ab Einfrieren, pro Artikel änderbar
-- Mengen schnell anpassen: ±1, ±10, ±100 sowie direkte Eingabe
+- Mengen schnell anpassen: Packungen und Portionen mit −1/+1, Gewicht per direkter Eingabe
 - Umbuchen zwischen Fächern und Geräten, mit Verlauf
 - Kategorien und Unterkategorien (zwei Ebenen), frei anlegbar, jede mit eigener Farbe
 - Warnungen "Bald fällig" und "Abgelaufen"

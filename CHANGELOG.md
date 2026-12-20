@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Server: Packungen, Gramm und Portionen lassen sich über `PATCH /articles/{id}` setzen, auch nachträglich bei bestehenden Artikeln (Gramm und Portionen mit `null` wieder entfernen). Jede so geänderte Menge erscheint im Verlauf.
+- Weboberfläche: Packungen und Portionen nur noch mit −1/+1, das Gewicht wird im Detail von Hand eingegeben („Übernehmen“). Beim Bearbeiten lassen sich jetzt auch die Packungen ändern.
+- Weboberfläche: Umbuchen per Fach-Knopf je Gefrierschrank statt Auswahlliste. In der Liste sahen gleiche Fachnummern verschiedener Gefrierschränke identisch aus, und eine Aktualisierung setzte die Auswahl zurück.
+- Weboberfläche: Das Artikeldetail wird bei einer Aktualisierung nicht mehr neu gezeichnet, solange in einem Feld getippt wird.
+
 ## [1.2.2] - 2026-12-20
 
 - Weboberfläche: Der Kategorie-Filter zeigt nach einem zuvor geöffneten Artikel nicht mehr dessen Fenster. Der Artikel-Dialog wurde bei der nächsten Aktualisierung (Sync) in jedes später geöffnete Fenster geschrieben, wenn er per Esc oder Geste statt mit „Fertig“ geschlossen worden war.

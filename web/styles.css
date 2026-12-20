@@ -101,6 +101,7 @@ button { cursor: pointer; }
   flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
   background: #fff; font-size: 14px; white-space: nowrap;
 }
+.chips.wrap { flex-wrap: wrap; overflow-x: visible; }
 .chip[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
 .chip .n { font-weight: 700; margin-left: 4px; }
 .chip.soon .n { color: var(--soon); }
@@ -126,6 +127,7 @@ label.field > span { display: block; font-size: 14px; color: var(--muted); margi
 .stepper { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .stepper .val { min-width: 64px; text-align: center; font-weight: 700; font-size: 18px; }
 .stepper .name { min-width: 92px; font-size: 14px; color: var(--muted); }
+.stepper input { min-height: var(--tap); }
 .stepper button {
   min-width: 44px; min-height: var(--tap); border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 16px; font-weight: 600;
 }
