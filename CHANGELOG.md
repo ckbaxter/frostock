@@ -6,12 +6,13 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Weboberfläche: neue Ansicht „Gesamt“ (alle Gefrierschränke, gruppiert nach Gefrierschrank oder Kategorie), breiteres Artikelformular ohne Seitwärtsscrollen, farbige Kategorien im Formular, Speichern-Leiste bleibt sichtbar.
+- Dokumentation: Befehl für einen neuen Kopplungscode korrigiert (`docker compose exec -w /srv/app`).
+
 ## [1.0.0] - 2026-12-20
 
 - Projekt angelegt: Konzept, Umsetzungsplan, Icon, Makefile und Release-Workflows.
 - Server: API nach `docs/api.md` mit Kopplung per Code, Gefrierschränken, Fächern, Artikeln, Kategorien, Einkauf, Einstellungen, Sync mit Epoch, Ereignisstrom, Export und Import (mit Backup).
 - Weboberfläche: Bestand nach Fächern, Schnellfilter, Kategorie-Filter, Detailblatt mit Schrittern, Einkauf, Kategorien, Mehr. Offline-Betrieb ist bewusst nicht vorgesehen.
 - Tests: 32 Server-Tests, Syntaxprüfung der Weboberfläche, Make-Ziele `test` und `run`, CI-Workflow `tests.yml`.
-- Weboberfläche: neue Ansicht „Gesamt“ (alle Gefrierschränke, gruppiert nach Gefrierschrank oder Kategorie), breiteres Artikelformular ohne Seitwärtsscrollen, farbige Kategorien im Formular, Speichern-Leiste bleibt sichtbar.
 - Android-App (eigenes Changelog in `android/CHANGELOG.md`).
-- Dokumentation: Befehl für einen neuen Kopplungscode korrigiert (`docker compose exec -w /srv/app`).
