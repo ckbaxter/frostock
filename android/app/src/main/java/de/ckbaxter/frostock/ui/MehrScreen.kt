@@ -131,6 +131,8 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
                         IconButton(enabled = index < freezers.size - 1, onClick = { move(1) }) {
                             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "${f.name} nach unten")
                         }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { renaming = f; renameText = f.name }) { Text("Umbenennen") }
                         OutlinedButton(onClick = { deletingFreezer = f }) { Text("Löschen") }
                     }
