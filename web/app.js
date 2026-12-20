@@ -6,7 +6,6 @@
 const KEYS = { token: "frostock.token", device: "frostock.deviceId", density: "frostock.density" };
 const VIEWS = {
   bestand: { label: "Bestand", icon: "❄" },
-  gesamt: { label: "Gesamt", icon: "▦" },
   einkauf: { label: "Einkauf", icon: "🛒" },
   kategorien: { label: "Kategorien", icon: "🏷" },
   mehr: { label: "Mehr", icon: "☰" },
@@ -16,6 +15,7 @@ const ADJUST_STEPS = {
   grams: [-100, -10, 10, 100],
   portions: [-10, -1, 1, 10],
 };
+const ALL = "all"; // Tab „Gesamt“ im Bestand: alle Gefrierschränke
 const FIELD_LABEL = { packs: "Packungen", grams: "Gramm", portions: "Portionen" };
 
 const state = {
@@ -198,8 +198,8 @@ async function sync() {
     merge(state.articles, data.articles);
     merge(state.shopping, data.shoppingItems);
     state.settings = data.settings || state.settings;
-    if (!ui.freezerId || !state.freezers.has(ui.freezerId)) {
-      ui.freezerId = [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder)[0]?.id || null;
+    if (ui.freezerId !== ALL && (!ui.freezerId || !state.freezers.has(ui.freezerId))) {
+      ui.freezerId = ALL;
     }
     render();
     refreshDetail();
@@ -299,19 +299,22 @@ function renderSidebar() {
   const freezerButtons = [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder || sortByName(a, b))
     .map((f) => `<button data-freezer="${f.id}" ${ui.view === "bestand" && ui.freezerId === f.id ? 'aria-current="page"' : ""}>
       <span>${esc(f.name)}</span><span class="count">${counts.byFreezer.get(f.id) || 0}</span></button>`).join("");
+  const total = [...counts.byFreezer.values()].reduce((sum, n) => sum + n, 0);
+  const allButton = state.freezers.size ? `<button data-freezer="${ALL}" ${ui.view === "bestand" && ui.freezerId === ALL ? 'aria-current="page"' : ""}>
+      <span>Gesamt</span><span class="count">${total}</span></button>` : "";
   $("#sidebar").innerHTML = `
     <div class="brand">❄ Frostock</div>
     <div class="label">Gefrierschränke</div>
-    ${freezerButtons || '<span class="muted" style="color:#cbd5e1;padding:8px">Noch keiner angelegt</span>'}
+    ${allButton}${freezerButtons || '<span class="muted" style="color:#cbd5e1;padding:8px">Noch keiner angelegt</span>'}
     <div class="label">Übersicht</div>
-    ${["bestand", "gesamt", "einkauf", "kategorien", "mehr"].map((v) => `
+    ${["bestand", "einkauf", "kategorien", "mehr"].map((v) => `
       <button data-nav="${v}" ${ui.view === v ? 'aria-current="page"' : ""}>
         <span>${VIEWS[v].label}</span>${v === "einkauf" ? `<span class="count">${openShopping()}</span>` : ""}
       </button>`).join("")}`;
 }
 
 function renderBottomNav() {
-  $("#bottomnav").innerHTML = ["bestand", "gesamt", "einkauf", "kategorien", "mehr"].map((v) => `
+  $("#bottomnav").innerHTML = ["bestand", "einkauf", "kategorien", "mehr"].map((v) => `
     <button data-nav="${v}" ${ui.view === v ? 'aria-current="page"' : ""}>
       <span class="ico">${VIEWS[v].icon}</span><span>${VIEWS[v].label}</span>
     </button>`).join("");
@@ -319,7 +322,7 @@ function renderBottomNav() {
 
 function renderTopbar() {
   const bar = $("#topbar");
-  const searchable = ui.view === "bestand" || ui.view === "gesamt";
+  const searchable = ui.view === "bestand";
   if (bar.dataset.view === ui.view && (!searchable || bar.querySelector("#q"))) return;
   bar.dataset.view = ui.view;
   bar.innerHTML = searchable
@@ -335,7 +338,6 @@ function openShopping() {
 
 function viewHtml() {
   if (ui.view === "bestand") return viewBestand();
-  if (ui.view === "gesamt") return viewGesamt();
   if (ui.view === "einkauf") return viewEinkauf();
   if (ui.view === "kategorien") return viewKategorien();
   return viewMehr();
@@ -360,7 +362,7 @@ function counter() {
 function matchingArticles({ ignoreStatus = false, ignoreFreezer = false } = {}) {
   const q = ui.q.trim().toLowerCase();
   return [...state.articles.values()].filter((a) => {
-    if (!ignoreFreezer && ui.freezerId) {
+    if (!ignoreFreezer && ui.freezerId && ui.freezerId !== ALL) {
       const comp = state.compartments.get(a.compartmentId);
       if (!comp || comp.freezerId !== ui.freezerId) return false;
     }
@@ -379,6 +381,7 @@ function matchingArticles({ ignoreStatus = false, ignoreFreezer = false } = {}) 
   });
 }
 
+/* Bestand: Tab „Gesamt“ zeigt alle Gefrierschränke (nach Gefrierschrank oder Kategorie gruppiert), die anderen Tabs je einen. */
 function viewBestand() {
   if (!state.freezers.size) {
     return `<div class="empty-state">Noch kein Gefrierschrank angelegt.<br><br>
@@ -387,24 +390,59 @@ function viewBestand() {
   const counts = counter();
   const selectedCats = [...ui.categories];
   const filterActive = Boolean(ui.q.trim()) || ui.status !== "all" || selectedCats.length > 0;
-  const tabs = [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder || sortByName(a, b)).map((f) => `
-    <button class="tab" role="tab" aria-selected="${ui.freezerId === f.id}" data-freezer="${f.id}">${esc(f.name)}</button>`).join("");
+  const all = ui.freezerId === ALL;
+  const freezers = [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder || sortByName(a, b));
+  const tabs = [`<button class="tab" role="tab" aria-selected="${all}" data-freezer="${ALL}">Gesamt</button>`]
+    .concat(freezers.map((f) => `
+    <button class="tab" role="tab" aria-selected="${ui.freezerId === f.id}" data-freezer="${f.id}">${esc(f.name)}</button>`)).join("");
   const chip = (key, label, n, cls = "") => `
     <button class="chip ${cls}" aria-pressed="${ui.status === key}" data-status="${key}">${label}<span class="n">${n}</span></button>`;
   const articles = matchingArticles();
-  const comps = compartmentsOf(ui.freezerId).filter((c) => !filterActive || articles.some((a) => a.compartmentId === c.id));
-  const blocks = comps.map((c) => {
-    const items = articles.filter((a) => a.compartmentId === c.id).sort((a, b) => a.bestBefore.localeCompare(b.bestBefore));
-    return `
+  const plus = (c) => `<button class="btn small plus" data-new-in="${c.id}" aria-label="Artikel in Fach ${c.number} hinzufügen">+</button>`;
+  const compBlock = (c, items, title = `Fach ${c.number}`) => `
       <div class="comp">
-        <div class="comp-head"><b>Fach ${c.number}</b>${c.label ? `<span class="muted">${esc(c.label)}</span>` : ""}
-          <span class="muted">${items.length} Artikel</span></div>
+        <div class="comp-head"><b>${title}</b>${c.label ? `<span class="muted">${esc(c.label)}</span>` : ""}
+          <span class="count">${items.length}</span>${plus(c)}</div>
         <div class="comp-body">
-          ${items.length ? `<div class="pills">${items.map(pill).join("")}</div>`
+          ${items.length ? `<div class="pills">${items.map((a) => pill(a)).join("")}</div>`
             : `<div class="muted" style="padding:6px 2px">${filterActive ? "" : "leer"}</div>`}
         </div>
       </div>`;
-  }).join("");
+  const byDate = (a, b) => a.bestBefore.localeCompare(b.bestBefore);
+  let blocks = "";
+  let groupChips = "";
+  if (all) {
+    const group = (key, label) => `<button class="chip" aria-pressed="${ui.group === key}" data-group="${key}">${label}</button>`;
+    groupChips = `<div class="chips">${group("freezer", "Nach Gefrierschrank")}${group("category", "Nach Kategorie")}</div>`;
+    if (ui.group === "category") {
+      const placed = new Set();
+      const catBlock = (title, items) => `
+        <div class="comp">
+          <div class="comp-head"><b>${title}</b><span class="count">${items.length}</span></div>
+          <div class="comp-body"><div class="pills">${items.map((a) => pill(a, true)).join("")}</div></div>
+        </div>`;
+      for (const m of mainCategories()) {
+        const items = articles.filter((a) => a.categoryIds.some((id) => id === m.id || state.categories.get(id)?.parentId === m.id))
+          .sort(sortByName);
+        items.forEach((a) => placed.add(a.id));
+        if (items.length) blocks += catBlock(`<span class="dot" style="background:${safeColor(m.color)}"></span>${esc(m.name)}`, items);
+      }
+      const rest = articles.filter((a) => !placed.has(a.id)).sort(sortByName);
+      if (rest.length) blocks += catBlock("Ohne Kategorie", rest);
+    } else {
+      for (const f of freezers) {
+        const own = compartmentsOf(f.id);
+        const shown = own.filter((c) => !filterActive || articles.some((a) => a.compartmentId === c.id));
+        if (!shown.length) continue;
+        const total = articles.filter((a) => own.some((c) => c.id === a.compartmentId)).length;
+        blocks += `<h2 class="grp">${esc(f.name)}<span class="muted">${total} Artikel</span></h2>`;
+        blocks += shown.map((c) => compBlock(c, articles.filter((a) => a.compartmentId === c.id).sort(byDate))).join("");
+      }
+    }
+  } else {
+    blocks = compartmentsOf(ui.freezerId).filter((c) => !filterActive || articles.some((a) => a.compartmentId === c.id))
+      .map((c) => compBlock(c, articles.filter((a) => a.compartmentId === c.id).sort(byDate))).join("");
+  }
   return `
     <div class="tabs" role="tablist" aria-label="Gefrierschränke">${tabs}</div>
     <div class="chips" style="margin-top:10px">
@@ -413,6 +451,7 @@ function viewBestand() {
       ${chip("expired", "Abgelaufen", counts.bySoon.expired, "expired")}
       <button class="chip" data-catpick>Kategorie ▾${selectedCats.length ? ` (${selectedCats.length})` : ""}</button>
     </div>
+    ${groupChips}
     <div class="legend" aria-hidden="true">${mainCategories().map((c) => `<span style="--c:${safeColor(c.color)}">${esc(c.name)}</span>`).join("")}</div>
     ${blocks || `<div class="empty-state">${filterActive ? "Keine Artikel für diesen Filter." : "Noch keine Fächer."}</div>`}
     <button class="btn primary fab" data-add>+ Artikel</button>`;
@@ -422,63 +461,6 @@ function placeOf(a) {
   const comp = state.compartments.get(a.compartmentId);
   const freezer = comp && state.freezers.get(comp.freezerId);
   return comp ? `${freezer ? freezer.name : "?"} · Fach ${comp.number}` : "";
-}
-
-/* Gesamt: alle Gefrierschränke auf einen Blick, wahlweise nach Gefrierschrank oder nach Kategorie gruppiert. */
-function viewGesamt() {
-  if (!state.freezers.size) {
-    return `<div class="empty-state">Noch kein Gefrierschrank angelegt.<br><br>
-      <button class="btn primary" data-nav="mehr">Zu Mehr → Gefrierschränke</button></div>`;
-  }
-  const base = matchingArticles({ ignoreStatus: true, ignoreFreezer: true });
-  const counts = { all: base.length, soon: base.filter((a) => a.status === "soon").length, expired: base.filter((a) => a.status === "expired").length };
-  const selectedCats = [...ui.categories];
-  const filterActive = Boolean(ui.q.trim()) || ui.status !== "all" || selectedCats.length > 0;
-  const articles = matchingArticles({ ignoreFreezer: true });
-  const chip = (key, label, n, cls = "") => `
-    <button class="chip ${cls}" aria-pressed="${ui.status === key}" data-status="${key}">${label}<span class="n">${n}</span></button>`;
-  const group = (key, label) => `<button class="chip" aria-pressed="${ui.group === key}" data-group="${key}">${label}</button>`;
-  const block = (title, sub, items, withPlace) => `
-    <div class="comp">
-      <div class="comp-head"><b>${title}</b>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}<span class="count">${items.length}</span></div>
-      <div class="comp-body"><div class="pills">${items.map((a) => pill(a, withPlace)).join("")}</div></div>
-    </div>`;
-  let blocks = "";
-  if (ui.group === "category") {
-    const placed = new Set();
-    for (const m of mainCategories()) {
-      const items = articles.filter((a) => a.categoryIds.some((id) => id === m.id || state.categories.get(id)?.parentId === m.id))
-        .sort(sortByName);
-      items.forEach((a) => placed.add(a.id));
-      if (items.length) blocks += block(`<span class="dot" style="background:${safeColor(m.color)}"></span>${esc(m.name)}`, "", items, true);
-    }
-    const rest = articles.filter((a) => !placed.has(a.id)).sort(sortByName);
-    if (rest.length) blocks += block("Ohne Kategorie", "", rest, true);
-  } else {
-    for (const f of [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder || sortByName(a, b))) {
-      const own = compartmentsOf(f.id);
-      const total = articles.filter((a) => own.some((c) => c.id === a.compartmentId)).length;
-      blocks += `<h2 class="grp">${esc(f.name)}<span class="muted">${total} Artikel</span></h2>`;
-      for (const c of own) {
-        const items = articles.filter((a) => a.compartmentId === c.id).sort((a, b) => a.bestBefore.localeCompare(b.bestBefore));
-        if (!items.length && filterActive) continue;
-        blocks += items.length ? block(`Fach ${c.number}`, c.label, items, false)
-          : `<div class="comp"><div class="comp-head"><b>Fach ${c.number}</b><span class="muted">leer</span></div></div>`;
-      }
-    }
-  }
-  return `
-    <div class="chips">
-      ${group("freezer", "Nach Gefrierschrank")}${group("category", "Nach Kategorie")}
-    </div>
-    <div class="chips">
-      ${chip("all", "Alle", counts.all)}
-      ${chip("soon", "Bald fällig", counts.soon, "soon")}
-      ${chip("expired", "Abgelaufen", counts.expired, "expired")}
-      <button class="chip" data-catpick>Kategorie ▾${selectedCats.length ? ` (${selectedCats.length})` : ""}</button>
-    </div>
-    ${blocks || `<div class="empty-state">${filterActive ? "Keine Artikel für diesen Filter." : "Noch keine Artikel."}</div>`}
-    <button class="btn primary fab" data-add>+ Artikel</button>`;
 }
 
 function pill(a, withPlace = false) {
@@ -635,11 +617,11 @@ function newArticleForm() {
     ${counter("portions", null, "Portionen")}`;
 }
 
-function articleForm(article) {
+function articleForm(article, presetCompartmentId = null) {
   const isNew = !article;
   const a = article || { name: "", note: "", categoryIds: [], compartmentId: null, frozenOn: todayIso(), grams: null, portions: null };
   const bestBefore = article ? article.bestBefore : addMonths(a.frozenOn, 6);
-  const defaultComp = ui.freezerId ? compartmentsOf(ui.freezerId)[0]?.id : null;
+  const defaultComp = presetCompartmentId || (ui.freezerId ? compartmentsOf(ui.freezerId)[0]?.id : null);
   const compOptions = [...state.freezers.values()].sort((x, y) => x.sortOrder - y.sortOrder).map((f) => `
     <optgroup label="${esc(f.name)}">${compartmentsOf(f.id).map((c) => `
       <option value="${c.id}" ${c.id === (a.compartmentId || defaultComp) ? "selected" : ""}>Fach ${c.number}${c.label ? " · " + esc(c.label) : ""}</option>`).join("")}
@@ -676,8 +658,8 @@ function articleForm(article) {
     </form>`;
 }
 
-function openArticleForm(article = null) {
-  const dlg = openDialog(article ? "Artikel ändern" : "Artikel anlegen", articleForm(article));
+function openArticleForm(article = null, presetCompartmentId = null) {
+  const dlg = openDialog(article ? "Artikel ändern" : "Artikel anlegen", articleForm(article, presetCompartmentId));
   const form = $("form[data-form='article']", dlg);
   if (!article) {
     form.addEventListener("click", (event) => {
@@ -851,6 +833,7 @@ document.addEventListener("click", async (event) => {
     if (d.catFilterClear !== undefined) { ui.categories.clear(); render(); openCategoryFilter(); return; }
     if (d.article && !d.adj) { openArticleDetail(d.article); return; }
     if (d.add !== undefined && t.hasAttribute("data-add")) { openArticleForm(null); return; }
+    if (d.newIn) { openArticleForm(null, d.newIn); return; }
     if (d.close !== undefined) { closeDialog(); return; }
     if (d.adj) {
       const [id, field, delta] = d.adj.split("|");

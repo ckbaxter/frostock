@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Weboberfläche: „Gesamt“ ist kein eigener Menüpunkt mehr, sondern der erste Tab im Bestand (Gesamt und je ein Gefrierschrank). Jedes Fach hat ein Plus zum Hinzufügen von Artikeln.
 - Weboberfläche: Der Browser fragt nach einem Update immer beim Server nach neuen Dateien (Cache-Control no-cache, Service Worker v2), damit am iPad nicht die alte Version hängen bleibt.
 
 ## [1.1.0] - 2026-12-20

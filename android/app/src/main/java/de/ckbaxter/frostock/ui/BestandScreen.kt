@@ -59,14 +59,20 @@ internal enum class StatusFilter(val label: String, val status: String?) {
     EXPIRED("Abgelaufen", "expired"),
 }
 
-/** Bestand: ein Gefrierschrank, nach Fächern gegliedert, mit Filtern und Suche. */
+private const val ALL_FREEZERS = "all"
+
+/** Ein Block der Liste: ein Fach (mit Plus) oder, in der Gesamtansicht nach Kategorie, eine Kategorie. */
+private data class Group(val key: String, val title: String, val color: String?, val articles: List<Article>, val compartmentId: String?)
+
+/** Bestand: Tab „Gesamt“ (alle Gefrierschränke) und je ein Tab pro Gefrierschrank, nach Fächern gegliedert, mit Filtern und Suche. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun BestandScreen(state: State, notify: (String) -> Unit) {
     val c = LocalContainer.current
     val scope = rememberCoroutineScope()
 
-    var freezerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var freezerId by rememberSaveable { mutableStateOf<String?>(ALL_FREEZERS) }
+    var byCategory by rememberSaveable { mutableStateOf(false) }
     var filter by remember { mutableStateOf(StatusFilter.ALL) }
     var query by remember { mutableStateOf("") }
     var catFilter by remember { mutableStateOf(setOf<String>()) }
@@ -78,16 +84,17 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     var editing by remember { mutableStateOf<Article?>(null) }
 
     val dense = c.prefs.density == "dicht"
-    val freezer = state.freezers.firstOrNull { it.id == freezerId } ?: state.freezers.firstOrNull()
+    val freezer = state.freezers.firstOrNull { it.id == freezerId }
+    val all = freezer == null
 
-    if (freezer == null) {
+    if (state.freezers.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text("Noch kein Gefrierschrank angelegt. Das geht unter „Mehr“.", style = MaterialTheme.typography.bodyLarge)
         }
         return
     }
 
-    val compartments: List<Compartment> = state.compartments.filter { it.freezerId == freezer.id }
+    val compartments: List<Compartment> = state.compartments.filter { freezer == null || it.freezerId == freezer.id }
     val compartmentIds = compartments.map { it.id }.toSet()
     val inFreezer = state.articles.filter { it.compartmentId in compartmentIds }
     val parentOf = state.categories.associate { it.id to it.parentId }
@@ -102,15 +109,47 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     val visible = inFreezer.filter { matches(it, filter.status) }
     val count: (String?) -> Int = { s -> inFreezer.count { matches(it, s) } }
 
+    val freezerName = state.freezers.associate { it.id to it.name }
+    val freezerOrder = state.freezers.withIndex().associate { it.value.id to it.index }
+    val compartmentById = state.compartments.associateBy { it.id }
+    fun placeOf(a: Article): String {
+        val comp = compartmentById[a.compartmentId] ?: return ""
+        return "${freezerName[comp.freezerId] ?: "?"} · Fach ${comp.number}"
+    }
+    val filterActive = filter != StatusFilter.ALL || q.isNotEmpty() || catFilter.isNotEmpty()
+
+    val groups: List<Group> = if (all && byCategory) {
+        val placed = mutableSetOf<String>()
+        val result = mutableListOf<Group>()
+        state.categories.filter { it.parentId == null }.sortedWith(compareBy({ it.sortOrder }, { it.name })).forEach { m ->
+            val list = visible.filter { a ->
+                a.categoryIds.any { id -> id == m.id || parentOf[id] == m.id }
+            }.sortedBy { it.name.lowercase() }
+            list.forEach { placed += it.id }
+            if (list.isNotEmpty()) result += Group(m.id, m.name, m.color, list, null)
+        }
+        val rest = visible.filter { it.id !in placed }.sortedBy { it.name.lowercase() }
+        if (rest.isNotEmpty()) result += Group("none", "Ohne Kategorie", null, rest, null)
+        result
+    } else {
+        compartments.sortedWith(compareBy({ freezerOrder[it.freezerId] ?: 0 }, { it.number })).mapNotNull { comp ->
+            val list = visible.filter { it.compartmentId == comp.id }.sortedWith(compareBy<Article>({ it.frozenOn }, { it.name }))
+            if (list.isEmpty() && filterActive) return@mapNotNull null
+            val name = if (all) "${freezerName[comp.freezerId] ?: "?"} · Fach ${comp.number}" else "Fach ${comp.number}"
+            Group(comp.id, name + (comp.label?.let { " · $it" } ?: ""), null, list, comp.id)
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             ScrollableTabRow(
-                selectedTabIndex = state.freezers.indexOf(freezer).coerceAtLeast(0),
+                selectedTabIndex = if (freezer == null) 0 else state.freezers.indexOf(freezer) + 1,
                 edgePadding = 12.dp,
             ) {
+                FreezerTab(selected = all, onClick = { freezerId = ALL_FREEZERS }, text = { Text("Gesamt") })
                 state.freezers.forEach { f ->
                     FreezerTab(
-                        selected = f.id == freezer.id,
+                        selected = f.id == freezer?.id,
                         onClick = { freezerId = f.id },
                         text = { Text(f.name) },
                     )
@@ -142,6 +181,16 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                 )
             }
 
+            if (all) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(selected = !byCategory, onClick = { byCategory = false }, label = { Text("Nach Gefrierschrank") })
+                    FilterChip(selected = byCategory, onClick = { byCategory = true }, label = { Text("Nach Kategorie") })
+                }
+            }
+
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = {
@@ -157,9 +206,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp, 8.dp, 12.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(compartments, key = { it.id }) { comp ->
-                    val list = visible.filter { it.compartmentId == comp.id }.sortedWith(compareBy<Article>({ it.frozenOn }, { it.name }))
-                    if (list.isEmpty() && (filter != StatusFilter.ALL || q.isNotEmpty() || catFilter.isNotEmpty())) return@items
+                items(groups, key = { it.key }) { g ->
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -168,15 +215,16 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            g.color?.let { Box(Modifier.padding(start = 6.dp, end = 8.dp).dot(colorOf(it))) }
                             Text(
-                                "Fach ${comp.number}" + (comp.label?.let { " · $it" } ?: ""),
+                                g.title,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 6.dp),
+                                modifier = Modifier.padding(start = if (g.color == null) 6.dp else 0.dp),
                             )
                             Text(
-                                "${list.size}",
+                                "${g.articles.size}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
@@ -185,8 +233,10 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                             )
                             Spacer(Modifier.weight(1f))
-                            IconButton(onClick = { formCompartmentId = comp.id; showForm = true }, modifier = Modifier.size(36.dp)) {
-                                Icon(Icons.Filled.Add, contentDescription = "Artikel in Fach ${comp.number} hinzufügen")
+                            g.compartmentId?.let { compId ->
+                                IconButton(onClick = { formCompartmentId = compId; showForm = true }, modifier = Modifier.size(36.dp)) {
+                                    Icon(Icons.Filled.Add, contentDescription = "Artikel in ${g.title} hinzufügen")
+                                }
                             }
                         }
                         FlowRow(
@@ -194,11 +244,11 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            list.forEach { a ->
-                                ArticlePill(a, dense = dense, onClick = { selected = a })
+                            g.articles.forEach { a ->
+                                ArticlePill(a, dense = dense, onClick = { selected = a }, place = if (all && byCategory) placeOf(a) else null)
                             }
                         }
-                        if (list.isEmpty()) {
+                        if (g.articles.isEmpty()) {
                             Text(
                                 "Leer",
                                 style = MaterialTheme.typography.bodySmall,

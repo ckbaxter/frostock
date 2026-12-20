@@ -45,10 +45,11 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     var deletingCompartment by remember { mutableStateOf<Compartment?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
 
-    fun act(block: suspend () -> Unit) {
+    fun act(done: String? = null, block: suspend () -> Unit) {
         scope.launch {
             try {
                 block()
+                done?.let(notify)
             } catch (e: Exception) {
                 notify(e.userMessage())
             }
@@ -91,11 +92,16 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
                 onValueChange = { soonText = it.filter(Char::isDigit).take(3) },
                 label = { Text("„Bald fällig“ ab Tagen vor Ablauf") },
                 singleLine = true,
+                isError = soonText.isNotEmpty() && soonText.toIntOrNull() !in 1..365,
+                supportingText = { Text("1 bis 365 Tage") },
                 modifier = Modifier.weight(1f),
             )
             Button(
-                enabled = soonText.toIntOrNull() != null,
-                onClick = { act { c.store.setSoonDays(soonText.toInt()) } },
+                enabled = soonText.toIntOrNull() in 1..365,
+                onClick = {
+                    val days = soonText.toInt()
+                    act("Gespeichert: „Bald fällig“ ab $days Tagen vor Ablauf.") { c.store.setSoonDays(days) }
+                },
             ) { Text("Speichern") }
         }
 
