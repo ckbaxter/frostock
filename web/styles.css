@@ -201,3 +201,22 @@ label.field > span { display: block; font-size: 14px; color: var(--muted); margi
 
 .swatch { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); padding: 0; background: none; }
 .sep { height: 1px; background: #E2E8F0; margin: 12px 0; }
+
+/* ---------- Ergänzungen: Gesamtansicht, breiteres Formular, feste Aktionsleiste ---------- */
+
+.comp-head .count { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--muted); background: #fff; border-radius: 999px; padding: 1px 9px; }
+.comp-head .dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; }
+h2.grp { font-size: 17px; margin: 18px 2px 8px; display: flex; align-items: baseline; gap: 10px; }
+h2.grp:first-child { margin-top: 4px; }
+
+@media (min-width: 700px) { .dlg { width: min(820px, calc(100vw - 48px)); } }
+.dlg .chips { flex-wrap: wrap; overflow-x: visible; }
+.chip.cat { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, #fff); }
+.chip.cat[aria-pressed="true"] { background: var(--c); color: var(--t); border-color: var(--c); }
+
+.form-actions {
+  position: sticky; bottom: -14px; z-index: 2; display: flex; gap: 10px; justify-content: flex-end;
+  margin: 8px -16px -14px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 16px rgba(15,23,42,.10);
+}
+.form-actions .btn.primary { min-width: 180px; min-height: 50px; font-size: 17px; }

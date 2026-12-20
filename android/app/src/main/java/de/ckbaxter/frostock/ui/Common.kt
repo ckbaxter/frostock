@@ -54,7 +54,7 @@ fun Throwable.userMessage(): String = when (this) {
 
 /** Artikel-Pille wie im Bestand: Hintergrund nach Kategorie, Status als Kennzeichen. */
 @Composable
-fun ArticlePill(article: Article, dense: Boolean, onClick: () -> Unit) {
+fun ArticlePill(article: Article, dense: Boolean, onClick: () -> Unit, place: String? = null) {
     val bg = colorOf(article.color)
     val fg = textColorOf(article.textColor)
     val pad = if (dense) PaddingValues(horizontal = 8.dp, vertical = 4.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
@@ -69,6 +69,7 @@ fun ArticlePill(article: Article, dense: Boolean, onClick: () -> Unit) {
             Text(quantityLine(article), color = fg, fontSize = if (dense) 11.sp else 13.sp)
             StatusTag(article, fg)
         }
+        place?.let { Text(it, color = fg, fontSize = if (dense) 11.sp else 12.sp) }
     }
 }
 
