@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-20
+
 - Weboberfläche: Gefrierschränke lassen sich unter Mehr mit Pfeilen umsortieren. Die Reihenfolge gilt nur für diesen Browser bzw. dieses Gerät.
 - Weboberfläche: „Gesamt“ ist kein eigener Menüpunkt mehr, sondern der erste Tab im Bestand (Gesamt und je ein Gefrierschrank). Jedes Fach hat ein Plus zum Hinzufügen von Artikeln.
 - Weboberfläche: Der Browser fragt nach einem Update immer beim Server nach neuen Dateien (Cache-Control no-cache, Service Worker v2), damit am iPad nicht die alte Version hängen bleibt.
