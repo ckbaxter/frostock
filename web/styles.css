@@ -220,3 +220,6 @@ h2.grp:first-child { margin-top: 4px; }
   background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 16px rgba(15,23,42,.10);
 }
 .form-actions .btn.primary { min-width: 180px; min-height: 50px; font-size: 17px; }
+
+.comp-head .plus { min-width: 40px; min-height: 36px; font-size: 20px; line-height: 1; padding: 0 10px; color: var(--blue); }
+.comp-head .count + .plus { margin-left: 4px; }
