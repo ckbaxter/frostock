@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-20
+
 - Graue Kacheln und Kategoriechips haben weiße statt schwarzer Schrift (die Farbe kommt vom Server, das Artikelformular rechnet gleich).
 ## [1.2.1] - 2026-12-20
 
