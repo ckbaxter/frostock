@@ -64,9 +64,11 @@ fun ArticlePill(article: Article, dense: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(pad),
     ) {
-        Text(article.name, color = fg, fontWeight = FontWeight.SemiBold, fontSize = if (dense) 13.sp else 15.sp)
-        Text(quantityLine(article), color = fg, fontSize = if (dense) 11.sp else 13.sp)
-        StatusTag(article, fg)
+        Text(article.name, color = fg, fontWeight = FontWeight.SemiBold, fontSize = if (dense) 14.sp else 15.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(quantityLine(article), color = fg, fontSize = if (dense) 11.sp else 13.sp)
+            StatusTag(article, fg)
+        }
     }
 }
 
@@ -87,7 +89,6 @@ fun StatusTag(a: Article, fg: Color) {
     }
     Row(
         modifier = Modifier
-            .padding(top = 2.dp)
             .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
