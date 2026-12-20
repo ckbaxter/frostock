@@ -22,6 +22,9 @@ fun defaultBestBefore(frozenOn: LocalDate): LocalDate = frozenOn.plusMonths(6)
 fun textColorFor(hex: String): String {
     val rgb = parseHex(hex)
     val lum = relativeLuminance(rgb)
+    // Graue Töne bis mittlerer Helligkeit: immer weiße Schrift, wie auf dem Server.
+    val spread = maxOf(rgb.first, rgb.second, rgb.third) - minOf(rgb.first, rgb.second, rgb.third)
+    if (spread <= 32 && lum <= 0.35) return "#FFFFFF"
     val contrastBlack = (lum + 0.05) / 0.05
     val contrastWhite = 1.05 / (lum + 0.05)
     return if (contrastBlack >= contrastWhite) "#000000" else "#FFFFFF"

@@ -114,6 +114,13 @@ def test_textfarbe_nach_kontrast():
     assert colors.text_color_for("#F5B07A") == "#000000"
 
 
+def test_textfarbe_auf_grau_ist_weiss():
+    assert colors.text_color_for("#888888") == "#FFFFFF"
+    assert colors.text_color_for("#6B7280") == "#FFFFFF"
+    assert colors.text_color_for("#CCCCCC") == "#000000"
+    assert colors.text_color_for("#F9A95A") == "#000000"
+
+
 def test_status_bald_und_abgelaufen(client, seeded):
     comp = seeded["comp1"]["id"]
     bald = client.post("/api/v1/articles", json={

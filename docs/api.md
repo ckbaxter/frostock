@@ -36,7 +36,7 @@ Diese Beschreibung gilt für Server (`app/`), Weboberfläche (`web/`) und Androi
 
 Abgeleitete Felder (nur in Antworten, nicht gespeichert):
 
-- Artikel: `status` (`ok`, `soon`, `expired`), `daysLeft` (Tage bis zum Haltbarkeitsdatum, negativ bei Abgelaufen), `color` (Farbe der Unterkategorie, sonst der Hauptkategorie, sonst neutrales Grau `#6B7280`), `textColor` (`#000000` oder `#FFFFFF`, je nach Kontrast; die Berechnung macht der Server, damit alle Clients gleich sind).
+- Artikel: `status` (`ok`, `soon`, `expired`), `daysLeft` (Tage bis zum Haltbarkeitsdatum, negativ bei Abgelaufen), `color` (Farbe der Unterkategorie, sonst der Hauptkategorie, sonst neutrales Grau `#6B7280`), `textColor` (`#000000` oder `#FFFFFF`, je nach Kontrast, auf grauen Tönen bis mittlerer Helligkeit immer weiß; die Berechnung macht der Server, damit alle Clients gleich sind).
 - `status`: `expired`, wenn `daysLeft < 0`; `soon`, wenn `daysLeft <= soonDays`; sonst `ok`.
 
 ### Regeln
