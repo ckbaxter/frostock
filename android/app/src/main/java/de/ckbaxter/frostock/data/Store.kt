@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -120,13 +121,26 @@ class Store(private val api: Api) {
         })
     }
 
-    suspend fun updateArticle(a: Article, name: String, note: String?, bestBefore: String, categoryIds: List<String>) = write {
+    /** Stammdaten und Mengen ändern. Gramm oder Portionen null entfernt die Angabe. */
+    suspend fun updateArticle(a: Article, d: ArticleDraft) = write {
         api.patch("/articles/${a.id}", buildJsonObject {
             put("version", a.version)
-            put("name", name)
-            put("note", note?.takeIf { it.isNotBlank() } ?: "")
-            put("bestBefore", bestBefore)
-            putJsonArray("categoryIds") { categoryIds.forEach { add(JsonPrimitive(it)) } }
+            put("name", d.name)
+            put("note", d.note?.takeIf { it.isNotBlank() } ?: "")
+            put("frozenOn", d.frozenOn)
+            put("bestBefore", d.bestBefore)
+            put("packs", d.packs)
+            put("grams", d.grams?.let { JsonPrimitive(it) } ?: JsonNull)
+            put("portions", d.portions?.let { JsonPrimitive(it) } ?: JsonNull)
+            putJsonArray("categoryIds") { d.categoryIds.forEach { add(JsonPrimitive(it)) } }
+        })
+    }
+
+    /** Gewicht von Hand setzen (Detailblatt). null entfernt die Angabe. */
+    suspend fun setGrams(a: Article, grams: Int?) = write {
+        api.patch("/articles/${a.id}", buildJsonObject {
+            put("version", a.version)
+            put("grams", grams?.let { JsonPrimitive(it) } ?: JsonNull)
         })
     }
 

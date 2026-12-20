@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -16,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,14 +30,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.data.Movement
 import de.ckbaxter.frostock.data.State
+import de.ckbaxter.frostock.domain.germanDate
+import de.ckbaxter.frostock.domain.germanDateTime
 import kotlinx.coroutines.launch
 
-/** Detailblatt eines Artikels: Mengen ändern, umbuchen, Verlauf, bearbeiten, löschen. */
+/**
+ * Detailblatt eines Artikels: Packungen und Portionen mit −1/+1, Gewicht von Hand,
+ * umbuchen, Verlauf, bearbeiten, löschen.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ArticleSheet(
@@ -52,6 +65,9 @@ fun ArticleSheet(
     var moving by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<List<Movement>>(emptyList()) }
+    // Gewichtsfeld folgt dem Server-Stand, solange nicht getippt wird (Schlüssel: Version)
+    var gramsText by remember(a.id, a.version) { mutableStateOf(a.grams?.toString() ?: "") }
+    val focus = LocalFocusManager.current
 
     LaunchedEffect(a.id, a.version) {
         runCatching { history = c.store.history(a.id) }
@@ -86,7 +102,10 @@ fun ArticleSheet(
                     .joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text("Eingefroren ${a.frozenOn} · Haltbar bis ${a.bestBefore}", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Eingefroren ${germanDate(a.frozenOn)} · Haltbar bis ${germanDate(a.bestBefore)}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Text(
                 statusLabel(a.status) + if (a.status == "soon") " (noch ${a.daysLeft} Tage)" else "",
                 style = MaterialTheme.typography.bodyMedium,
@@ -96,18 +115,42 @@ fun ArticleSheet(
                 Text(categoryNames.joinToString(", "), style = MaterialTheme.typography.bodySmall)
             }
 
-            Stepper("Packungen", a.packs, listOf(-10, -1, 1, 10)) { d ->
+            Stepper("Packungen", a.packs) { d ->
                 act { c.store.adjust(a, "packs", d, addToShopping && d < 0) }
             }
-            a.grams?.let { g ->
-                Stepper("Gramm", g, listOf(-100, -10, 10, 100)) { d ->
-                    act { c.store.adjust(a, "grams", d, false) }
-                }
+            // Portionen immer zeigen, damit sie sich auch bei bestehenden Artikeln ergänzen lassen
+            Stepper("Portionen", a.portions ?: 0) { d ->
+                act { c.store.adjust(a, "portions", d, false) }
             }
-            a.portions?.let { p ->
-                Stepper("Portionen", p, listOf(-10, -1, 1, 10)) { d ->
-                    act { c.store.adjust(a, "portions", d, false) }
+
+            fun applyGrams() {
+                val value = gramsText.takeIf { it.isNotBlank() }?.toIntOrNull()
+                if (gramsText.isNotBlank() && (value == null || value > 100000)) {
+                    notify("Gramm als Zahl von 0 bis 100000 eingeben.")
+                    return
                 }
+                focus.clearFocus()
+                if (value != a.grams) act { c.store.setGrams(a, value) }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Gramm", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                OutlinedTextField(
+                    value = gramsText,
+                    onValueChange = { gramsText = it.filter(Char::isDigit).take(6) },
+                    placeholder = { Text("–") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { applyGrams() }),
+                    modifier = Modifier.width(120.dp),
+                )
+                Button(
+                    onClick = { applyGrams() },
+                    enabled = gramsText != (a.grams?.toString() ?: ""),
+                ) { Text("Übernehmen") }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -140,7 +183,7 @@ fun ArticleSheet(
             if (history.isEmpty()) Text("Noch keine Einträge.", style = MaterialTheme.typography.bodySmall)
             history.forEach { m ->
                 Text(
-                    "${m.at.take(16).replace('T', ' ')} · ${describe(m)}",
+                    "${germanDateTime(m.at)} · ${describe(m)}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -165,21 +208,22 @@ fun ArticleSheet(
 }
 
 @Composable
-private fun Stepper(label: String, value: Int, deltas: List<Int>, onDelta: (Int) -> Unit) {
+private fun Stepper(label: String, value: Int, onDelta: (Int) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(label, modifier = Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            deltas.filter { it < 0 }.forEach { d ->
-                OutlinedButton(onClick = { onDelta(d) }) { Text("$d") }
-            }
-            Text("$value", modifier = Modifier.padding(horizontal = 8.dp), fontWeight = FontWeight.Bold)
-            deltas.filter { it > 0 }.forEach { d ->
-                Button(onClick = { onDelta(d) }) { Text("+$d") }
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { onDelta(-1) }, enabled = value > 0) { Text("−1") }
+            Text(
+                "$value",
+                modifier = Modifier.width(48.dp),
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Button(onClick = { onDelta(1) }) { Text("+1") }
         }
     }
 }

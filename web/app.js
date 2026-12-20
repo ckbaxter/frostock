@@ -10,10 +10,10 @@ const VIEWS = {
   kategorien: { label: "Kategorien", icon: "🏷" },
   mehr: { label: "Mehr", icon: "☰" },
 };
+// Packungen und Portionen in Einzelschritten, das Gewicht wird von Hand eingegeben
 const ADJUST_STEPS = {
-  packs: [-10, -1, 1, 10],
-  grams: [-100, -10, 10, 100],
-  portions: [-10, -1, 1, 10],
+  packs: [-1, 1],
+  portions: [-1, 1],
 };
 const ALL = "all"; // Tab „Gesamt“ im Bestand: alle Gefrierschränke
 const FIELD_LABEL = { packs: "Packungen", grams: "Gramm", portions: "Portionen" };
@@ -636,8 +636,8 @@ function stepper(articleId, article, field) {
     </div>`;
 }
 
-/* Anlegen: Packungen, Gramm und Portionen mit Stepper. Die Werte stehen in versteckten Feldern gleichen Namens,
-   damit das Absenden dieselbe Logik nutzt wie beim Ändern. */
+/* Anlegen: Packungen und Portionen mit Stepper, Gramm von Hand. Die Stepper-Werte stehen in versteckten Feldern
+   gleichen Namens, damit das Absenden dieselbe Logik nutzt wie beim Ändern. */
 function newArticleForm() {
   const today = todayIso();
   const counter = (field, value, label) => `
@@ -650,13 +650,13 @@ function newArticleForm() {
     </div>`;
   return `
     ${counter("packs", 1, "Packungen")}
-    ${counter("grams", null, "Gramm")}
-    ${counter("portions", null, "Portionen")}`;
+    ${counter("portions", null, "Portionen")}
+    <label class="field"><span>Gramm gesamt (optional)</span><input type="number" name="grams" min="0" max="100000" inputmode="numeric"></label>`;
 }
 
 function articleForm(article, presetCompartmentId = null) {
   const isNew = !article;
-  const a = article || { name: "", note: "", categoryIds: [], compartmentId: null, frozenOn: todayIso(), grams: null, portions: null };
+  const a = article || { name: "", note: "", categoryIds: [], compartmentId: null, frozenOn: todayIso(), packs: 1, grams: null, portions: null };
   const bestBefore = article ? article.bestBefore : addMonths(a.frozenOn, 6);
   const defaultComp = presetCompartmentId || (ui.freezerId ? compartmentsOf(ui.freezerId)[0]?.id : null);
   const compOptions = orderedFreezers().map((f) => `
@@ -672,8 +672,9 @@ function articleForm(article, presetCompartmentId = null) {
       </div></div>`).join("") || '<p class="muted">Noch keine Kategorien. Lege sie unter Kategorien an.</p>';
   const amounts = isNew ? newArticleForm() : `
     <div class="row" style="gap:12px;align-items:flex-start">
-      <label class="field grow"><span>Gramm (optional)</span><input type="number" name="grams" min="0" max="100000" value="${a.grams ?? ""}"></label>
-      <label class="field grow"><span>Portionen (optional)</span><input type="number" name="portions" min="0" max="9999" value="${a.portions ?? ""}"></label>
+      <label class="field grow"><span>Packungen</span><input type="number" name="packs" min="0" max="9999" inputmode="numeric" value="${a.packs}" required></label>
+      <label class="field grow"><span>Portionen (optional)</span><input type="number" name="portions" min="0" max="9999" inputmode="numeric" value="${a.portions ?? ""}"></label>
+      <label class="field grow"><span>Gramm gesamt (optional)</span><input type="number" name="grams" min="0" max="100000" inputmode="numeric" value="${a.grams ?? ""}"></label>
     </div>`;
   return `
     <form data-form="article" data-id="${article ? article.id : ""}">
@@ -736,6 +737,11 @@ function articleDetailHtml(a) {
       <div class="chips" style="padding:6px 0 0">${cats || '<span class="muted">Ohne Kategorie</span>'}</div>
     </div>
     ${Object.keys(ADJUST_STEPS).map((f) => stepper(a.id, a, f)).join("")}
+    <form class="stepper" data-form="grams" data-id="${a.id}" style="margin-bottom:10px">
+      <span class="name">Gramm</span>
+      <input type="number" name="grams" min="0" max="100000" inputmode="numeric" placeholder="–" value="${a.grams ?? ""}" style="width:120px">
+      <button type="submit">Übernehmen</button>
+    </form>
     <label class="row" style="margin:8px 0 12px;font-size:14px"><input type="checkbox" data-shop-on-take ${localStorage.getItem("frostock.shopOnTake") === "1" ? "checked" : ""}> Beim Entnehmen auf die Einkaufsliste setzen</label>
     <div class="card" style="margin:0 0 12px">
       <b>Umbuchen</b>
@@ -1033,6 +1039,19 @@ document.addEventListener("submit", async (event) => {
       await write(() => api("PATCH", "/settings", { soonDays: days }), "Gespeichert.");
       return;
     }
+    if (kind === "grams") {
+      const a = state.articles.get(form.dataset.id);
+      if (!a) return;
+      const raw = String(fd.get("grams") || "").trim();
+      const grams = raw === "" ? null : Number(raw);
+      if (grams !== null && (!Number.isInteger(grams) || grams < 0 || grams > 100000)) {
+        toast("Gramm als Zahl von 0 bis 100000 eingeben.");
+        return;
+      }
+      if (grams === (a.grams ?? null)) return;
+      await write(() => api("PATCH", `/articles/${a.id}`, { version: a.version, grams }), "Gewicht gespeichert.");
+      return;
+    }
     if (kind === "freezer-add") {
       const name = String(fd.get("name") || "").trim();
       await write(() => api("POST", "/freezers", { name, sortOrder: state.freezers.size }), "Gefrierschrank angelegt.");
@@ -1079,8 +1098,9 @@ async function saveArticle(form, fd) {
   if (id) {
     const a = state.articles.get(id);
     const compartmentId = String(fd.get("compartmentId"));
+    const packs = Number(fd.get("packs") || 0);
     await write(() => api("PATCH", `/articles/${id}`, {
-      version: a.version, name, grams, portions, note,
+      version: a.version, name, packs, grams, portions, note,
       frozenOn: fd.get("frozenOn"), bestBefore: fd.get("bestBefore"), categoryIds,
     }), "Gespeichert.");
     if (compartmentId !== a.compartmentId) {

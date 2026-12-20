@@ -78,7 +78,7 @@ Beim ersten Start ohne gekoppeltes Gerät schreibt der Server einen Kopplungscod
 | GET | `/articles` | Liste mit Filtern, siehe unten |
 | GET | `/articles/{id}` | Einzelner Artikel |
 | POST | `/articles` | Anlegen (Felder siehe Modell) |
-| PATCH | `/articles/{id}` | Ändern (Name, Notiz, Haltbarkeit, Kategorien), mit `version` |
+| PATCH | `/articles/{id}` | Ändern (Name, Notiz, Einfrierdatum, Haltbarkeit, Kategorien, Mengen `packs`/`grams`/`portions`), mit `version`. `grams` und `portions` lassen sich nachträglich setzen oder mit `null` entfernen; geänderte Mengen erscheinen im Verlauf |
 | DELETE | `/articles/{id}?version=…` | Löschen (Tombstone) |
 | POST | `/articles/{id}/adjust` | Menge ändern: `{"field": "packs", "delta": -1, "version": 3, "addToShopping": false}`. Ergebnis: aktualisierter Artikel |
 | POST | `/articles/{id}/move` | Umbuchen: `{"compartmentId": "…", "version": 3}` |

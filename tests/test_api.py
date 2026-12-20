@@ -298,3 +298,25 @@ def test_oberflaeche_wird_immer_neu_geprueft(client) -> None:
         r = client.get(path)
         assert r.status_code == 200
         assert r.headers["cache-control"] == "no-cache"
+
+
+def test_mengen_nachtraeglich_setzen_und_protokollieren(client, seeded):
+    lasagne = seeded["lasagne"]
+    r = client.patch(f"/api/v1/articles/{lasagne['id']}",
+                     json={"version": lasagne["version"], "packs": 3, "grams": 450, "portions": 6})
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["packs"], body["grams"], body["portions"]) == (3, 450, 6)
+    moves = client.get(f"/api/v1/movements?articleId={lasagne['id']}").json()
+    adjusts = {m["field"]: m["delta"] for m in moves if m["kind"] == "adjust"}
+    assert adjusts == {"packs": 3 - lasagne["packs"], "grams": 450 - (lasagne["grams"] or 0),
+                       "portions": 6 - (lasagne["portions"] or 0)}
+    r = client.patch(f"/api/v1/articles/{lasagne['id']}", json={"version": body["version"], "grams": None})
+    assert r.status_code == 200
+    assert r.json()["grams"] is None
+
+
+def test_packungen_duerfen_nicht_null_sein(client, seeded):
+    lasagne = seeded["lasagne"]
+    r = client.patch(f"/api/v1/articles/{lasagne['id']}", json={"version": lasagne["version"], "packs": None})
+    assert r.status_code == 422

@@ -1,6 +1,9 @@
 package de.ckbaxter.frostock.domain
 
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /** Spiegelt den Server: Status und Resttage werden dort berechnet, hier nur für Tests und Anzeige nachgebaut. */
@@ -17,6 +20,26 @@ fun statusFor(daysLeft: Int, soonDays: Int): Status = when {
 
 /** Standard-Haltbarkeit: Einfrierdatum plus 6 Monate, Monatsende wird von java.time korrekt behandelt. */
 fun defaultBestBefore(frozenOn: LocalDate): LocalDate = frozenOn.plusMonths(6)
+
+private val GERMAN_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+/** Datum in deutscher Schreibweise (TT.MM.JJJJ). */
+fun germanDate(date: LocalDate): String = date.format(GERMAN_DATE)
+
+/** ISO-Datum vom Server (JJJJ-MM-TT) in deutscher Schreibweise; Unlesbares bleibt unverändert. */
+fun germanDate(iso: String): String = runCatching { germanDate(LocalDate.parse(iso)) }.getOrDefault(iso)
+
+private val GERMAN_DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+
+/** Zeitstempel vom Server (UTC, ISO 8601) in Ortszeit und deutscher Schreibweise. */
+fun germanDateTime(iso: String, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String =
+    runCatching { Instant.parse(iso).atZone(zone).format(GERMAN_DATE_TIME) }
+        .getOrDefault(iso.take(16).replace('T', ' '))
+
+/** Der Material-Kalender rechnet in UTC-Millisekunden um Mitternacht. */
+fun toPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+fun fromPickerMillis(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
 
 /** Schwarz oder Weiß, je nachdem welche Schrift auf der Hintergrundfarbe besser lesbar ist (WCAG). */
 fun textColorFor(hex: String): String {

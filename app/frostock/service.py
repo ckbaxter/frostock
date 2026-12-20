@@ -456,9 +456,10 @@ def create_article(db: Database, data: dict, device: str | None) -> dict:
         return _article_out(conn, row, _soon_days(conn), _today())
 
 
-def update_article(db: Database, article_id: str, version: int, changes: dict) -> dict:
+def update_article(db: Database, article_id: str, version: int, changes: dict, device: str | None = None) -> dict:
+    """Ändert Stammdaten und Mengen. Geänderte Mengen (auch erstmals gesetzte Gramm oder Portionen) landen im Verlauf."""
     with db.tx() as conn:
-        _row(conn, "article", article_id)
+        before = _row(conn, "article", article_id)
         category_ids = changes.pop("category_ids", None)
         if category_ids is not None:
             _check_categories(conn, category_ids)
@@ -466,6 +467,11 @@ def update_article(db: Database, article_id: str, version: int, changes: dict) -
             raise ApiError(422, "validation_error", "Die Haltbarkeit darf nicht leer sein.", fields=["bestBefore"])
         changes = {k: (v.isoformat() if isinstance(v, dt.date) else v) for k, v in changes.items()}
         row = _update(conn, "article", article_id, version, changes)
+        for field in ("packs", "grams", "portions"):
+            if field in changes:
+                delta = (changes[field] or 0) - (before[field] or 0)
+                if delta:
+                    _log(conn, row, "adjust", device, field=field, delta=delta)
         if category_ids is not None:
             _set_categories(conn, article_id, category_ids)
             _touch(conn, "article", article_id)
