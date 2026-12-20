@@ -1,0 +1,29 @@
+"""Standardkategorien: beim ersten Start angelegt, danach nie wieder automatisch."""
+from pathlib import Path
+
+from frostock.db import DEFAULT_CATEGORIES, Database
+
+
+def _names(db: Database) -> set[str]:
+    return {r["name"] for r in db.conn.execute("SELECT name FROM category WHERE deleted_at IS NULL")}
+
+
+def test_standardkategorien_werden_angelegt(tmp_path: Path) -> None:
+    db = Database(tmp_path / "frostock.db")
+    expected = {n for n, _, _ in DEFAULT_CATEGORIES} | {s for _, _, subs in DEFAULT_CATEGORIES for s, _ in subs}
+    assert _names(db) == expected
+    fleisch = db.conn.execute("SELECT id FROM category WHERE name = 'Fleisch'").fetchone()["id"]
+    rind = db.conn.execute("SELECT parent_id FROM category WHERE name = 'Rindfleisch'").fetchone()["parent_id"]
+    assert rind == fleisch
+
+
+def test_geloeschte_standardkategorie_kommt_nach_neustart_nicht_zurueck(tmp_path: Path) -> None:
+    path = tmp_path / "frostock.db"
+    db = Database(path)
+    db.conn.execute("DELETE FROM category WHERE name = 'Desserts'")
+    db.conn.close()
+
+    again = Database(path)
+    assert "Desserts" not in _names(again)
+    count = again.conn.execute("SELECT COUNT(*) FROM category").fetchone()[0]
+    assert count == sum(1 + len(subs) for _, _, subs in DEFAULT_CATEGORIES) - 1

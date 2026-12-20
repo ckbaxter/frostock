@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -9,7 +11,7 @@ val appVersion: String = (project.findProperty("appVersion") as String?) ?: "0.1
 val appVersionCode: Int = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 1
 
 // Signatur kommt aus Umgebungsvariablen (CI) oder aus der lokalen, nicht committeten Datei keystore.properties.
-val localProps = java.util.Properties().apply {
+val localProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }

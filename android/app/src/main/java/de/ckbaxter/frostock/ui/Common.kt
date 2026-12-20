@@ -37,11 +37,14 @@ fun textColorOf(hex: String): Color =
     if (hex.equals("#FFFFFF", ignoreCase = true)) Color.White else Color.Black
 
 /** Kurze, verständliche Meldung für einen API-Fehler. */
-fun ApiException.userMessage(): String = when (code) {
-    "version_conflict" -> "Der Eintrag wurde inzwischen geändert und neu geladen. Bitte erneut versuchen."
-    "in_use" -> message
-    "unauthorized" -> "Die Kopplung ist abgelaufen. Bitte das Gerät neu koppeln."
-    else -> message.ifBlank { "Fehler beim Speichern." }
+fun ApiException.userMessage(): String {
+    val text = message.orEmpty()
+    return when (code) {
+        "version_conflict" -> "Der Eintrag wurde inzwischen geändert und neu geladen. Bitte erneut versuchen."
+        "in_use" -> text.ifBlank { "Das ist noch in Verwendung." }
+        "unauthorized" -> "Die Kopplung ist abgelaufen. Bitte das Gerät neu koppeln."
+        else -> text.ifBlank { "Fehler beim Speichern." }
+    }
 }
 
 fun Throwable.userMessage(): String = when (this) {

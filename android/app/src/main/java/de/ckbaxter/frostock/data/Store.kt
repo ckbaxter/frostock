@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -115,7 +116,7 @@ class Store(private val api: Api) {
             put("bestBefore", d.bestBefore)
             d.note?.takeIf { it.isNotBlank() }?.let { put("note", it) }
             put("compartmentId", d.compartmentId)
-            putJsonArray("categoryIds") { d.categoryIds.forEach { add(it) } }
+            putJsonArray("categoryIds") { d.categoryIds.forEach { add(JsonPrimitive(it)) } }
         })
     }
 
@@ -125,7 +126,7 @@ class Store(private val api: Api) {
             put("name", name)
             put("note", note?.takeIf { it.isNotBlank() } ?: "")
             put("bestBefore", bestBefore)
-            putJsonArray("categoryIds") { categoryIds.forEach { add(it) } }
+            putJsonArray("categoryIds") { categoryIds.forEach { add(JsonPrimitive(it)) } }
         })
     }
 
