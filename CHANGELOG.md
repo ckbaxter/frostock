@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-20
+
 - Weboberfläche: Der Kategorie-Filter zeigt nach einem zuvor geöffneten Artikel nicht mehr dessen Fenster. Der Artikel-Dialog wurde bei der nächsten Aktualisierung (Sync) in jedes später geöffnete Fenster geschrieben, wenn er per Esc oder Geste statt mit „Fertig“ geschlossen worden war.
 
 ## [1.2.1] - 2026-12-20
