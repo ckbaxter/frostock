@@ -1,0 +1,133 @@
+name: Docker-Image bauen
+
+# Baut das Server-Image (Server und Weboberfläche) und veröffentlicht es in der GitHub Container Registry
+# (ghcr.io/<owner>/frostock). Ein Git-Tag vX.Y.Z legt danach das GitHub-Release an.
+#
+#   Push auf main (app/, web/, Dockerfile, VERSION)  ->  Tags: latest, sha-<kurz>
+#   Git-Tag vX.Y.Z                                   ->  Tags: X.Y.Z, X.Y, latest; danach ein GitHub-Release
+#   Pull Request (app/, web/, Dockerfile, VERSION)   ->  nur bauen, nichts veröffentlichen
+#   Manuell (Actions -> Run workflow)                ->  wie Push auf main
+#
+# Hinweis: Der Workflow greift erst, sobald es app/ und das Dockerfile gibt (Phase 2 im docs/plan.md).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+    paths:
+      - "app/**"
+      - "web/**"
+      - "Dockerfile"
+      - "VERSION"
+      - ".github/workflows/docker-image.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "web/**"
+      - "Dockerfile"
+      - "VERSION"
+      - ".github/workflows/docker-image.yml"
+  workflow_dispatch:
+
+# Pro Branch/Tag nur ein Lauf; ein neuerer Push bricht den laufenden Build ab.
+concurrency:
+  group: docker-image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/frostock
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@v7
+
+      - name: Version bestimmen
+        id: ver
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} passt nicht zur Datei VERSION (${version})"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Buildx einrichten
+        uses: docker/setup-buildx-action@v4
+
+      - name: Bei ghcr.io anmelden
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image-Tags festlegen
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-,format=short,enable=${{ github.ref_type == 'branch' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+          labels: |
+            org.opencontainers.image.title=Frostock
+            org.opencontainers.image.licenses=MIT
+
+      - name: Image bauen und veröffentlichen
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          build-args: |
+            VERSION=${{ steps.ver.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # GitHub-Release zum Server-Tag, erst wenn das Image veröffentlicht ist. Beschreibung: Abschnitt "## [X.Y.Z]" aus CHANGELOG.md.
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@v7
+
+      - name: Release-Notes aus CHANGELOG.md lesen
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            /^## \[/ { f = (index($0, "## [" v "]") == 1); next }
+            f' CHANGELOG.md | sed -e '/./,$!d' > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "::error::In CHANGELOG.md fehlt der Abschnitt '## [${version}]' (Release-Notes)"
+            exit 1
+          fi
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} gibt es schon."
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Frostock ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md"
