@@ -1,6 +1,10 @@
 package de.ckbaxter.frostock.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,13 +144,24 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                 items(compartments, key = { it.id }) { comp ->
                     val list = visible.filter { it.compartmentId == comp.id }.sortedWith(compareBy<Article>({ it.frozenOn }, { it.name }))
                     if (list.isEmpty() && (filter != StatusFilter.ALL || q.isNotEmpty() || catFilter.isNotEmpty())) return@items
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SectionTitle(
-                            "Fach ${comp.number}" + (comp.label?.let { " · $it" } ?: ""),
-                            "${list.size} Artikel",
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "Fach ${comp.number}" + (comp.label?.let { " · $it" } ?: "") + " · ${list.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             list.forEach { a ->
@@ -154,7 +169,13 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                             }
                         }
                         if (list.isEmpty()) {
-                            Text("Leer", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Leer",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
