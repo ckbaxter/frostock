@@ -7,7 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -106,12 +111,26 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
         }
 
         SectionTitle("Gefrierschränke")
-        state.freezers.forEach { f ->
+        val freezers = c.prefs.orderFreezers(state.freezers) { it.id }
+        freezers.forEachIndexed { index, f ->
             val compartments = state.compartments.filter { it.freezerId == f.id }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(f.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        fun move(delta: Int) {
+                            val ids = freezers.map { it.id }.toMutableList()
+                            val target = index + delta
+                            if (target !in ids.indices) return
+                            ids[index] = ids[target].also { ids[target] = ids[index] }
+                            c.prefs.freezerOrder = ids
+                        }
+                        IconButton(enabled = index > 0, onClick = { move(-1) }) {
+                            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "${f.name} nach oben")
+                        }
+                        IconButton(enabled = index < freezers.size - 1, onClick = { move(1) }) {
+                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "${f.name} nach unten")
+                        }
                         OutlinedButton(onClick = { renaming = f; renameText = f.name }) { Text("Umbenennen") }
                         OutlinedButton(onClick = { deletingFreezer = f }) { Text("Löschen") }
                     }

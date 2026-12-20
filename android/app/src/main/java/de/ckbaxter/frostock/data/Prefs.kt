@@ -36,6 +36,20 @@ class Prefs(context: Context) {
         }
     private var themeState by mutableStateOf(sp.getString(KEY_THEME, "system") ?: "system")
 
+    /** Reihenfolge der Gefrierschränke auf diesem Gerät (IDs). Beobachtbar, neue Gefrierschränke stehen hinten. */
+    var freezerOrder: List<String>
+        get() = orderState
+        set(value) {
+            orderState = value
+            sp.edit().putString(KEY_ORDER, value.joinToString(",")).apply()
+        }
+    private var orderState by mutableStateOf(sp.getString(KEY_ORDER, "")!!.split(",").filter { it.isNotBlank() })
+
+    fun <T> orderFreezers(freezers: List<T>, id: (T) -> String): List<T> {
+        val rank = orderState.withIndex().associate { it.value to it.index }
+        return freezers.sortedBy { rank[id(it)] ?: Int.MAX_VALUE }
+    }
+
     fun forget() {
         sp.edit().remove(KEY_TOKEN).apply()
     }
@@ -46,5 +60,6 @@ class Prefs(context: Context) {
         const val KEY_DEVICE = "device"
         const val KEY_DENSITY = "density"
         const val KEY_THEME = "theme"
+        const val KEY_ORDER = "freezer_order"
     }
 }

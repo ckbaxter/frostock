@@ -3,7 +3,7 @@
 /* Frostock Weboberfläche: ein Dokument, kein Framework. Daten kommen aus dem Server (/sync), Änderungen gehen
    über die API. Der Ereignisstrom (/events) sorgt dafür, dass Änderungen anderer Geräte sofort erscheinen. */
 
-const KEYS = { token: "frostock.token", device: "frostock.deviceId", density: "frostock.density" };
+const KEYS = { token: "frostock.token", device: "frostock.deviceId", density: "frostock.density", order: "frostock.freezerOrder" };
 const VIEWS = {
   bestand: { label: "Bestand", icon: "❄" },
   einkauf: { label: "Einkauf", icon: "🛒" },
@@ -92,6 +92,23 @@ function compartmentName(id) {
   if (!c) return "unbekannt";
   const f = state.freezers.get(c.freezerId);
   return `${f ? f.name + " · " : ""}Fach ${c.number}${c.label ? " (" + c.label + ")" : ""}`;
+}
+
+/* Reihenfolge der Gefrierschränke: pro Gerät frei einstellbar (Mehr), gespeichert nur in diesem Browser. Neue stehen hinten. */
+function orderedFreezers() {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEYS.order) || "[]"); } catch { saved = []; }
+  const rank = (f) => { const i = saved.indexOf(f.id); return i < 0 ? Infinity : i; };
+  return [...state.freezers.values()].sort((a, b) => rank(a) - rank(b) || a.sortOrder - b.sortOrder || sortByName(a, b));
+}
+
+function moveFreezer(id, delta) {
+  const ids = orderedFreezers().map((f) => f.id);
+  const i = ids.indexOf(id), j = i + delta;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  localStorage.setItem(KEYS.order, JSON.stringify(ids));
+  render();
 }
 
 function compartmentsOf(freezerId) {
@@ -296,7 +313,7 @@ function buildShell() {
 
 function renderSidebar() {
   const counts = counter();
-  const freezerButtons = [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder || sortByName(a, b))
+  const freezerButtons = orderedFreezers()
     .map((f) => `<button data-freezer="${f.id}" ${ui.view === "bestand" && ui.freezerId === f.id ? 'aria-current="page"' : ""}>
       <span>${esc(f.name)}</span><span class="count">${counts.byFreezer.get(f.id) || 0}</span></button>`).join("");
   const total = [...counts.byFreezer.values()].reduce((sum, n) => sum + n, 0);
@@ -391,7 +408,7 @@ function viewBestand() {
   const selectedCats = [...ui.categories];
   const filterActive = Boolean(ui.q.trim()) || ui.status !== "all" || selectedCats.length > 0;
   const all = ui.freezerId === ALL;
-  const freezers = [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder || sortByName(a, b));
+  const freezers = orderedFreezers();
   const tabs = [`<button class="tab" role="tab" aria-selected="${all}" data-freezer="${ALL}">Gesamt</button>`]
     .concat(freezers.map((f) => `
     <button class="tab" role="tab" aria-selected="${ui.freezerId === f.id}" data-freezer="${f.id}">${esc(f.name)}</button>`)).join("");
@@ -516,11 +533,13 @@ function viewKategorien() {
 }
 
 function viewMehr() {
-  const freezers = [...state.freezers.values()].sort((a, b) => a.sortOrder - b.sortOrder || sortByName(a, b));
+  const freezers = orderedFreezers();
   const density = localStorage.getItem(KEYS.density) === "gross" ? "gross" : "dicht";
-  const freezerBlocks = freezers.map((f) => `
+  const freezerBlocks = freezers.map((f, i) => `
     <div class="card">
       <div class="row"><b class="grow">${esc(f.name)}</b>
+        <button class="btn small" data-freezer-move="${f.id}|-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(f.name)} nach oben">▲</button>
+        <button class="btn small" data-freezer-move="${f.id}|1" ${i === freezers.length - 1 ? "disabled" : ""} aria-label="${esc(f.name)} nach unten">▼</button>
         <button class="btn small" data-freezer-rename="${f.id}">Umbenennen</button>
         <button class="btn small danger" data-freezer-del="${f.id}">Löschen</button></div>
       <div class="row" style="margin-top:8px">
@@ -622,7 +641,7 @@ function articleForm(article, presetCompartmentId = null) {
   const a = article || { name: "", note: "", categoryIds: [], compartmentId: null, frozenOn: todayIso(), grams: null, portions: null };
   const bestBefore = article ? article.bestBefore : addMonths(a.frozenOn, 6);
   const defaultComp = presetCompartmentId || (ui.freezerId ? compartmentsOf(ui.freezerId)[0]?.id : null);
-  const compOptions = [...state.freezers.values()].sort((x, y) => x.sortOrder - y.sortOrder).map((f) => `
+  const compOptions = orderedFreezers().map((f) => `
     <optgroup label="${esc(f.name)}">${compartmentsOf(f.id).map((c) => `
       <option value="${c.id}" ${c.id === (a.compartmentId || defaultComp) ? "selected" : ""}>Fach ${c.number}${c.label ? " · " + esc(c.label) : ""}</option>`).join("")}
     </optgroup>`).join("");
@@ -704,7 +723,7 @@ function articleDetailHtml(a) {
       <b>Umbuchen</b>
       <div class="row" style="margin-top:6px">
         <select data-move-target class="grow" style="max-width:360px">
-          ${[...state.freezers.values()].sort((x, y) => x.sortOrder - y.sortOrder).map((f) => `
+          ${orderedFreezers().map((f) => `
             <optgroup label="${esc(f.name)}">${compartmentsOf(f.id).map((c) => `
               <option value="${c.id}" ${c.id === a.compartmentId ? "selected" : ""}>Fach ${c.number}${c.label ? " · " + esc(c.label) : ""}</option>`).join("")}
             </optgroup>`).join("")}
@@ -894,6 +913,11 @@ document.addEventListener("click", async (event) => {
       const c = state.compartments.get(d.compDel);
       if (!c || !confirm(`Fach ${c.number} löschen? Das geht nur, wenn es leer ist.`)) return;
       await write(() => api("DELETE", `/compartments/${c.id}?version=${c.version}`), "Fach gelöscht.");
+      return;
+    }
+    if (d.freezerMove) {
+      const [id, delta] = d.freezerMove.split("|");
+      moveFreezer(id, Number(delta));
       return;
     }
     if (d.freezerRename) {
