@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -191,7 +192,9 @@ fun ArticleForm(
             }
         },
         confirmButton = {
-            TextButton(onClick = { if (!busy) save() }) { Text("Speichern") }
+            Button(onClick = { if (!busy) save() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (initial == null) "In Fach einlagern" else "Speichern")
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
