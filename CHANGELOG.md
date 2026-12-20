@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-20
+
 - Graue Kacheln und Kategoriechips (z. B. „Vielfältig“) haben jetzt weiße statt schwarzer Schrift. Die Regel liegt im Server (`textColor`), die Weboberfläche nutzt sie auch im Artikelformular.
 
 ## [1.2.0] - 2026-12-20
