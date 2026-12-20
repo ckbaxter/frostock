@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -115,13 +116,23 @@ fun ArticleSheet(
                 Text(categoryNames.joinToString(", "), style = MaterialTheme.typography.bodySmall)
             }
 
-            Stepper("Packungen", a.packs) { d ->
-                act { c.store.adjust(a, "packs", d, addToShopping && d < 0) }
-            }
+            Stepper(
+                label = "Packungen",
+                value = a.packs,
+                version = a.version,
+                onDelta = { d -> act { c.store.adjust(a, "packs", d, addToShopping && d < 0) } },
+                onSet = { v -> act { c.store.setAmount(a, "packs", v) } },
+                onInvalid = { notify("Packungen als Zahl von 0 bis 9999 eingeben.") },
+            )
             // Portionen immer zeigen, damit sie sich auch bei bestehenden Artikeln ergänzen lassen
-            Stepper("Portionen", a.portions ?: 0) { d ->
-                act { c.store.adjust(a, "portions", d, false) }
-            }
+            Stepper(
+                label = "Portionen",
+                value = a.portions ?: 0,
+                version = a.version,
+                onDelta = { d -> act { c.store.adjust(a, "portions", d, false) } },
+                onSet = { v -> act { c.store.setAmount(a, "portions", v) } },
+                onInvalid = { notify("Portionen als Zahl von 0 bis 9999 eingeben.") },
+            )
 
             fun applyGrams() {
                 val value = gramsText.takeIf { it.isNotBlank() }?.toIntOrNull()
@@ -207,8 +218,39 @@ fun ArticleSheet(
     }
 }
 
+/**
+ * Menge mit −1/+1 und direkt eingebbarer Zahl. Die Eingabe wird mit „Fertig“ auf der Tastatur
+ * oder beim Verlassen des Feldes übernommen.
+ */
 @Composable
-private fun Stepper(label: String, value: Int, onDelta: (Int) -> Unit) {
+private fun Stepper(
+    label: String,
+    value: Int,
+    version: Int,
+    onDelta: (Int) -> Unit,
+    onSet: (Int) -> Unit,
+    onInvalid: () -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    // Folgt dem Server-Stand (neue Version), solange nicht getippt wird
+    var text by remember(value, version) { mutableStateOf(value.toString()) }
+    var focused by remember { mutableStateOf(false) }
+
+    fun commit() {
+        val v = text.trim().ifEmpty { "0" }.toIntOrNull()
+        when {
+            v == null || v > 9999 -> { onInvalid(); text = value.toString() }
+            v != value -> onSet(v)
+        }
+    }
+
+    // Wurde gerade eine Zahl getippt, gilt diese (ein zusätzlicher Schritt gäbe einen Versionskonflikt).
+    fun step(delta: Int) {
+        val typed = focused && text != value.toString()
+        focus.clearFocus()
+        if (!typed) onDelta(delta)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -216,14 +258,25 @@ private fun Stepper(label: String, value: Int, onDelta: (Int) -> Unit) {
     ) {
         Text(label, modifier = Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { onDelta(-1) }, enabled = value > 0) { Text("−1") }
-            Text(
-                "$value",
-                modifier = Modifier.width(48.dp),
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
+            OutlinedButton(onClick = { step(-1) }, enabled = value > 0) { Text("−1") }
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.filter(Char::isDigit).take(4) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                ),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = Modifier
+                    .width(84.dp)
+                    .onFocusChanged { state ->
+                        if (focused && !state.isFocused) commit()
+                        focused = state.isFocused
+                    },
             )
-            Button(onClick = { onDelta(1) }) { Text("+1") }
+            Button(onClick = { step(1) }) { Text("+1") }
         }
     }
 }

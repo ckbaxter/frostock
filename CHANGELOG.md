@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Weboberfläche: Im Artikeldetail ließ sich nichts eingeben (Gewicht, vorher auch die Fach-Auswahl beim Umbuchen). Jeder Tipp in den Dialog öffnete den Artikel neu, dabei verschwand das Feld samt Tastatur.
+- Weboberfläche: Packungen und Portionen lassen sich neben −1/+1 auch direkt als Zahl eingeben (im Detail und beim Anlegen). Übernommen wird mit Enter bzw. „Fertig“ oder beim Verlassen des Feldes.
+
 ## [1.2.3] - 2026-12-20
 
 - Server: Packungen, Gramm und Portionen lassen sich über `PATCH /articles/{id}` setzen, auch nachträglich bei bestehenden Artikeln (Gramm und Portionen mit `null` wieder entfernen). Jede so geänderte Menge erscheint im Verlauf.
