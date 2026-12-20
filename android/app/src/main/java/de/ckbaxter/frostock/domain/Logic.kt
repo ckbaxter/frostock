@@ -1,0 +1,60 @@
+package de.ckbaxter.frostock.domain
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/** Spiegelt den Server: Status und Resttage werden dort berechnet, hier nur für Tests und Anzeige nachgebaut. */
+enum class Status { OK, SOON, EXPIRED }
+
+fun daysLeft(bestBefore: LocalDate, today: LocalDate): Int =
+    ChronoUnit.DAYS.between(today, bestBefore).toInt()
+
+fun statusFor(daysLeft: Int, soonDays: Int): Status = when {
+    daysLeft < 0 -> Status.EXPIRED
+    daysLeft <= soonDays -> Status.SOON
+    else -> Status.OK
+}
+
+/** Standard-Haltbarkeit: Einfrierdatum plus 6 Monate, Monatsende wird von java.time korrekt behandelt. */
+fun defaultBestBefore(frozenOn: LocalDate): LocalDate = frozenOn.plusMonths(6)
+
+/** Schwarz oder Weiß, je nachdem welche Schrift auf der Hintergrundfarbe besser lesbar ist (WCAG). */
+fun textColorFor(hex: String): String {
+    val rgb = parseHex(hex)
+    val lum = relativeLuminance(rgb)
+    val contrastBlack = (lum + 0.05) / 0.05
+    val contrastWhite = 1.05 / (lum + 0.05)
+    return if (contrastBlack >= contrastWhite) "#000000" else "#FFFFFF"
+}
+
+fun parseHex(hex: String): Triple<Int, Int, Int> {
+    require(Regex("^#[0-9A-Fa-f]{6}$").matches(hex)) { "Ungültige Farbe: $hex" }
+    return Triple(
+        hex.substring(1, 3).toInt(16),
+        hex.substring(3, 5).toInt(16),
+        hex.substring(5, 7).toInt(16),
+    )
+}
+
+private fun relativeLuminance(rgb: Triple<Int, Int, Int>): Double {
+    fun channel(v: Int): Double {
+        val c = v / 255.0
+        return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * channel(rgb.first) + 0.7152 * channel(rgb.second) + 0.0722 * channel(rgb.third)
+}
+
+/**
+ * Kategorie-Filter: Ein Artikel passt, wenn eine seiner Kategorien ausgewählt ist
+ * oder ihre Hauptkategorie. Mehrere Auswahlen wirken als ODER.
+ */
+fun matchesCategoryFilter(
+    articleCategoryIds: Collection<String>,
+    selected: Set<String>,
+    parentOf: Map<String, String?>,
+): Boolean {
+    if (selected.isEmpty()) return true
+    return articleCategoryIds.any { id ->
+        id in selected || parentOf[id]?.let { it in selected } == true
+    }
+}

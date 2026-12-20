@@ -85,10 +85,10 @@ Alle Pfade unter `/api/v1`. Antworten als JSON, Änderungen mit Versionsnummer.
 | Phase | Inhalt | Ergebnis | Stand |
 |---|---|---|---|
 | 0 | Konzept, Mockups, Repository, Icon, Release-Gerüst | Plan, Mockups, Makefile, Workflows | erledigt |
-| 1 | Datenmodell und API-Beschreibung | `docs/api.md`, Datenmodell festgeschrieben | offen |
-| 2 | Server im Container: Token-Kopplung, HTTPS, Export/Import, Tests | Image in ghcr.io, erster Release-Tag | offen |
-| 3 | Weboberfläche (PWA) für das iPad | Bedienung am iPad wie in den Mockups | offen |
-| 4 | Android-App: MVP | signierte APK als GitHub-Release | offen |
+| 1 | Datenmodell und API-Beschreibung | `docs/api.md`, Datenmodell festgeschrieben | erledigt |
+| 2 | Server im Container: Token-Kopplung, HTTPS, Export/Import, Tests | Image in ghcr.io, erster Release-Tag | Code und Tests fertig (32 Tests), Docker-Build und HTTPS-Weg offen |
+| 3 | Weboberfläche (PWA) für das iPad | Bedienung am iPad wie in den Mockups | Code fertig, im Browser geprüft, am iPad offen |
+| 4 | Android-App: MVP | signierte APK als GitHub-Release | Code fertig, Build erst in GitHub Actions (Sandbox ohne Android-SDK) |
 | 5 | Feinschliff: Sync-Konflikte, Benachrichtigungen, Verlauf, Import aus Frizor (manuell) | Vollständige Version 1.0 | offen |
 
 Jede Phase endet mit einem Release-Tag. Die Server-Version und die App-Version werden getrennt gezählt.

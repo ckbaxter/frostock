@@ -1,0 +1,56 @@
+package de.ckbaxter.frostock.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class LogicTest {
+
+    private val today = LocalDate.of(2026, 12, 20)
+
+    @Test
+    fun restTageNegativBeiAbgelaufen() {
+        assertEquals(-1, daysLeft(LocalDate.of(2026, 12, 19), today))
+        assertEquals(0, daysLeft(today, today))
+    }
+
+    @Test
+    fun statusGrenzen() {
+        assertEquals(Status.EXPIRED, statusFor(-1, 30))
+        assertEquals(Status.SOON, statusFor(0, 30))
+        assertEquals(Status.SOON, statusFor(30, 30))
+        assertEquals(Status.OK, statusFor(31, 30))
+    }
+
+    @Test
+    fun standardHaltbarkeitMitMonatsende() {
+        assertEquals(LocalDate.of(2027, 2, 28), defaultBestBefore(LocalDate.of(2026, 8, 31)))
+        assertEquals(LocalDate.of(2027, 6, 20), defaultBestBefore(LocalDate.of(2026, 12, 20)))
+    }
+
+    @Test
+    fun textfarbeNachKontrast() {
+        assertEquals("#FFFFFF", textColorFor("#0E4F8B"))
+        assertEquals("#000000", textColorFor("#F9A95A"))
+        assertEquals("#000000", textColorFor("#FFFFFF"))
+    }
+
+    @Test
+    fun ungueltigeFarbeWirftFehler() {
+        var thrown = false
+        try { textColorFor("rot") } catch (e: IllegalArgumentException) { thrown = true }
+        assertTrue(thrown)
+    }
+
+    @Test
+    fun kategorieFilterMitUnterkategorien() {
+        val parents = mapOf("fleisch" to null, "rind" to "fleisch", "gemuese" to null)
+        assertTrue(matchesCategoryFilter(listOf("rind"), setOf("fleisch"), parents))
+        assertTrue(matchesCategoryFilter(listOf("rind"), setOf("rind"), parents))
+        assertFalse(matchesCategoryFilter(listOf("gemuese"), setOf("fleisch"), parents))
+        assertTrue(matchesCategoryFilter(listOf("gemuese"), emptySet(), parents))
+        assertTrue(matchesCategoryFilter(listOf("gemuese"), setOf("fleisch", "gemuese"), parents))
+    }
+}

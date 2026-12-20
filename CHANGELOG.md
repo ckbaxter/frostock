@@ -7,3 +7,7 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 ## [Unreleased]
 
 - Projekt angelegt: Konzept, Umsetzungsplan, Icon, Makefile und Release-Workflows.
+- Server: API nach `docs/api.md` mit Kopplung per Code, Gefrierschränken, Fächern, Artikeln, Kategorien, Einkauf, Einstellungen, Sync mit Epoch, Ereignisstrom, Export und Import (mit Backup).
+- Weboberfläche: Bestand nach Fächern, Schnellfilter, Kategorie-Filter, Detailblatt mit Schrittern, Einkauf, Kategorien, Mehr. Offline-Betrieb ist bewusst nicht vorgesehen.
+- Tests: 32 Server-Tests, Syntaxprüfung der Weboberfläche, Make-Ziele `test` und `run`, CI-Workflow `tests.yml`.
+- Android-App (eigenes Changelog in `android/CHANGELOG.md`).

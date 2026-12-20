@@ -13,8 +13,9 @@ SHELL := /bin/bash
 
 IMAGE   ?= frostock
 COMPOSE ?= docker compose
+PYTHON  ?= python3
 
-.PHONY: help version pull deploy build deploy-local release android-release icon
+.PHONY: help version pull deploy build deploy-local test run release android-release icon
 
 # Hilfe: jedes Ziel mit einem "## Text" hinter dem Namen erscheint automatisch in "make help".
 help: ## Diese Übersicht anzeigen
@@ -31,6 +32,15 @@ help: ## Diese Übersicht anzeigen
 
 version: ## Server-Version aus der Datei VERSION ausgeben
 	@cat VERSION
+
+# Tests des Servers (pytest). Die Weboberfläche wird dabei mit ausgeliefert getestet.
+test: ## Tests ausführen (pytest, Server und Weboberfläche)
+	$(PYTHON) -m pytest
+
+# Server lokal starten (ohne Docker). Daten landen in ./data, Port 8080.
+run: ## Server lokal starten (ohne Docker, Daten in ./data)
+	cd app && FROSTOCK_DATA_DIR=$(CURDIR)/data FROSTOCK_WEB_DIR=$(CURDIR)/web \
+		$(PYTHON) -m uvicorn frostock.main:app --host 127.0.0.1 --port 8080
 
 # Image aus der GitHub Container Registry holen (bei privatem Paket vorher: docker login ghcr.io)
 pull: ## Image aus der GitHub Container Registry holen

@@ -1,0 +1,85 @@
+package de.ckbaxter.frostock.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.coroutines.launch
+
+private enum class Tab(val label: String, val icon: ImageVector) {
+    BESTAND("Bestand", Icons.Filled.Home),
+    EINKAUF("Einkauf", Icons.Filled.ShoppingCart),
+    KATEGORIEN("Kategorien", Icons.Filled.List),
+    MEHR("Mehr", Icons.Filled.Settings),
+}
+
+/** Wurzel der Oberfläche: Kopplung oder Hauptansicht. */
+@Composable
+fun AppRoot() {
+    val c = LocalContainer.current
+    var paired by remember { mutableStateOf(c.prefs.token != null && c.prefs.serverUrl != null) }
+
+    if (!paired) {
+        SetupScreen(onPaired = { paired = true })
+        return
+    }
+
+    LaunchedEffect(Unit) { c.sync.start(this) }
+
+    val state by c.store.state.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val notify: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                Tab.entries.forEachIndexed { i, t ->
+                    NavigationBarItem(
+                        selected = tab == i,
+                        onClick = { tab = i },
+                        icon = { Icon(t.icon, contentDescription = t.label) },
+                        label = { Text(t.label) },
+                    )
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { pad ->
+        Box(modifier = Modifier.padding(pad)) {
+            when (Tab.entries[tab]) {
+                Tab.BESTAND -> BestandScreen(state, notify)
+                Tab.EINKAUF -> EinkaufScreen(state, notify)
+                Tab.KATEGORIEN -> KategorienScreen(state, notify)
+                Tab.MEHR -> MehrScreen(state, notify, onLogout = {
+                    c.sync.stop()
+                    c.prefs.forget()
+                    paired = false
+                })
+            }
+        }
+    }
+}

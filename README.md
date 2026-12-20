@@ -2,15 +2,15 @@
 
 Verwaltung für zwei Gefriergeräte im Heimnetz: Was liegt wo, wie viel ist da, was wird bald fällig. Der Server läuft als Docker-Container im Heimnetz. Die Android-App und die Weboberfläche für das iPad zeigen denselben Stand.
 
-**Status:** Planung. Konzept, Umsetzungsplan und Icon stehen, Code gibt es noch nicht. Der Plan mit Phasen, Datenmodell und Release-Ablauf liegt in [`docs/plan.md`](docs/plan.md).
+**Status:** Phasen 1 bis 4 sind umgesetzt (Server, Weboberfläche, Android-App als MVP). Offen sind der Docker-Build, der HTTPS-Weg und der erste Release. Der Plan mit Phasen, Datenmodell und Release-Ablauf liegt in [`docs/plan.md`](docs/plan.md), die Schnittstelle in [`docs/api.md`](docs/api.md).
 
 ## Aufbau
 
 | Ordner | Inhalt |
 |---|---|
-| `app/` | Server (folgt in Phase 2) |
-| `web/` | Weboberfläche als PWA (Phase 3) |
-| `android/` | Android-App (Phase 4) |
+| `app/` | Server (FastAPI, SQLite) |
+| `web/` | Weboberfläche als PWA für das iPad |
+| `android/` | Android-App (Kotlin, Jetpack Compose) |
 | `docs/` | Plan, API-Beschreibung, Release |
 | `assets/icon/` | Icon als SVG, PNG-Exporte per `make icon` |
 
@@ -37,3 +37,10 @@ Die Datei `.env` liegt nur lokal, auf dem Docker-Host. Eine Vorlage mit Platzhal
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
+
+## Entwicklung
+
+- `make test`: Server-Tests mit pytest
+- `make run`: Server lokal ohne Docker starten (Port 8080, Daten in `./data`)
+
+Die Android-Tests laufen in GitHub Actions (`tests.yml`). Lokal braucht es das Android-SDK und `gradle -p android testDebugUnitTest`.
