@@ -7,6 +7,9 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 ## [Unreleased]
 
 - Weboberfläche: Der Browser fragt nach einem Update immer beim Server nach neuen Dateien (Cache-Control no-cache, Service Worker v2), damit am iPad nicht die alte Version hängen bleibt.
+
+## [1.1.0] - 2026-12-20
+
 - Weboberfläche: neue Ansicht „Gesamt“ (alle Gefrierschränke, gruppiert nach Gefrierschrank oder Kategorie), breiteres Artikelformular ohne Seitwärtsscrollen, farbige Kategorien im Formular, Speichern-Leiste bleibt sichtbar.
 - Dokumentation: Befehl für einen neuen Kopplungscode korrigiert (`docker compose exec -w /srv/app`).
 
