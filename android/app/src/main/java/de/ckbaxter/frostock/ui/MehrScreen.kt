@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +63,16 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionTitle("Ansicht")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Darstellung", modifier = Modifier.weight(1f))
+            listOf("system" to "Automatisch", "hell" to "Hell", "dunkel" to "Dunkel").forEach { (key, label) ->
+                FilterChip(
+                    selected = c.prefs.theme == key,
+                    onClick = { c.prefs.theme = key },
+                    label = { Text(label) },
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Dichte Ansicht (mehr Artikel pro Bildschirm)", modifier = Modifier.weight(1f))
             Switch(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.frostock.data.Category
 import de.ckbaxter.frostock.data.State
+import de.ckbaxter.frostock.domain.textColorFor
 
 /** Bestätigung vor Löschen. */
 @Composable
@@ -89,10 +91,18 @@ fun CategoryChips(categories: List<Category>, selected: List<String>, onChange: 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Kategorien", style = MaterialTheme.typography.labelLarge)
         categories.forEach { c ->
+            val tint = colorOf(c.color)
+            val onTint = colorOf(runCatching { textColorFor(c.color) }.getOrDefault("#FFFFFF"))
             FilterChip(
                 selected = c.id in selected,
                 onClick = { onChange(if (c.id in selected) selected - c.id else selected + c.id) },
                 label = { Text(if (c.parentId != null) "  ${c.name}" else c.name) },
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = tint.copy(alpha = 0.25f),
+                    selectedContainerColor = tint,
+                    selectedLabelColor = onTint,
+                    selectedLeadingIconColor = onTint,
+                ),
             )
         }
     }
