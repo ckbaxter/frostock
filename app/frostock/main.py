@@ -281,6 +281,15 @@ def import_data(data: dict = Body(...), db: Database = Depends(get_db), _: dict 
 
 # ---------- Anwendung ----------
 
+class _RevalidatedFiles(StaticFiles):
+    """Oberfläche immer beim Server nachfragen (ETag), damit nach einem Update keine alte Version aus dem Browser kommt."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(data_dir: Path | None = None, web_dir: Path | None = None) -> FastAPI:
     db = Database((data_dir or config.DATA_DIR) / "frostock.db")
 
@@ -316,7 +325,7 @@ def create_app(data_dir: Path | None = None, web_dir: Path | None = None) -> Fas
 
     web = web_dir or config.WEB_DIR
     if web.is_dir():
-        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+        app.mount("/", _RevalidatedFiles(directory=web, html=True), name="web")
     return app
 
 

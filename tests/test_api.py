@@ -283,3 +283,11 @@ def test_weboberflaeche_wird_ausgeliefert(client):
     assert r.status_code == 200
     assert "<html" in r.text.lower()
     assert client.get("/manifest.webmanifest").headers["content-type"].startswith("application/manifest+json")
+
+
+def test_oberflaeche_wird_immer_neu_geprueft(client) -> None:
+    """Nach einem Update darf der Browser keine alte Oberfläche aus dem Cache holen."""
+    for path in ("/", "/app.js", "/sw.js"):
+        r = client.get(path)
+        assert r.status_code == 200
+        assert r.headers["cache-control"] == "no-cache"
