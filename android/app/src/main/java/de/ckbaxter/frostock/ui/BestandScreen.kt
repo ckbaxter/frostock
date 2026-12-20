@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
@@ -69,6 +71,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     var showCatDialog by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Article?>(null) }
     var showForm by remember { mutableStateOf(false) }
+    var formCompartmentId by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Article?>(null) }
 
     val dense = c.prefs.density == "dicht"
@@ -151,14 +154,28 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            "Fach ${comp.number}" + (comp.label?.let { " · $it" } ?: "") + " · ${list.size}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Fach ${comp.number}" + (comp.label?.let { " · $it" } ?: ""),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                            Text(
+                                "${list.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(50))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                            Spacer(Modifier.weight(1f))
+                            IconButton(onClick = { formCompartmentId = comp.id; showForm = true }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Filled.Add, contentDescription = "Artikel in Fach ${comp.number} hinzufügen")
+                            }
+                        }
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -184,7 +201,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
         }
 
         ExtendedFloatingActionButton(
-            onClick = { showForm = true },
+            onClick = { formCompartmentId = null; showForm = true },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
             text = { Text("Artikel") },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -214,9 +231,9 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
         ArticleForm(
             state = state,
             initial = editing,
-            defaultCompartmentId = compartments.firstOrNull()?.id,
+            defaultCompartmentId = formCompartmentId ?: compartments.firstOrNull()?.id,
             notify = notify,
-            onDismiss = { showForm = false; editing = null },
+            onDismiss = { showForm = false; editing = null; formCompartmentId = null },
         )
     }
 }

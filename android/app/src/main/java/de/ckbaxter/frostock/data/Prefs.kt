@@ -2,6 +2,9 @@ package de.ckbaxter.frostock.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** Lokale Einstellungen des Geräts: Server, Token und Ansichtsdichte. Nichts davon liegt im Repo. */
 class Prefs(context: Context) {
@@ -24,6 +27,15 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_DENSITY, "dicht") ?: "dicht"
         set(value) = sp.edit().putString(KEY_DENSITY, value).apply()
 
+    /** "system", "hell" oder "dunkel". Beobachtbar, damit die Oberfläche sofort umschaltet. */
+    var theme: String
+        get() = themeState
+        set(value) {
+            themeState = value
+            sp.edit().putString(KEY_THEME, value).apply()
+        }
+    private var themeState by mutableStateOf(sp.getString(KEY_THEME, "system") ?: "system")
+
     fun forget() {
         sp.edit().remove(KEY_TOKEN).apply()
     }
@@ -33,5 +45,6 @@ class Prefs(context: Context) {
         const val KEY_TOKEN = "token"
         const val KEY_DEVICE = "device"
         const val KEY_DENSITY = "density"
+        const val KEY_THEME = "theme"
     }
 }

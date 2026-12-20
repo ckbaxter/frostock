@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Bestand: Plus-Schaltfläche an jedem Fach (neuer Artikel direkt in diesem Fach), Artikelzahl als kleines Kennzeichen neben der Fach-Überschrift.
+- Mehr: Darstellung Automatisch, Hell oder Dunkel wählbar.
+- Artikel anlegen: Kategorien in ihrer Farbe dargestellt.
 - Bestand: Status (abgelaufen, Tage bis fällig) in der Mengenzeile statt darunter, Kacheln kompakter, Fächer als Kästen mit zentrierter Überschrift und Artikelzahl (wie im Mockup).
 
 ## [1.0.0] - 2026-12-20
