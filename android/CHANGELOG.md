@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
 - Bestand: Zum Aktualisieren von oben nach unten ziehen.
 - Neue Ansicht „Gesamt“: alle Gefrierschränke auf einen Blick, gruppiert nach Gefrierschrank oder nach Kategorie, mit Suche und Statusfilter.
 - Artikelformular: Speichern-Schaltfläche deutlicher (gefüllt, immer sichtbar).
