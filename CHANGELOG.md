@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Weboberfläche: „Gesamt“ ist kein eigener Menüpunkt mehr, sondern der erste Tab im Bestand (Gesamt und je ein Gefrierschrank). Jedes Fach hat ein Plus zum Hinzufügen von Artikeln.
+
 ## [1.1.0] - 2026-12-20
 
 - Weboberfläche: neue Ansicht „Gesamt“ (alle Gefrierschränke, gruppiert nach Gefrierschrank oder Kategorie), breiteres Artikelformular ohne Seitwärtsscrollen, farbige Kategorien im Formular, Speichern-Leiste bleibt sichtbar.

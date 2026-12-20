@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Mehr: Die Einstellung „Bald fällig“ bestätigt das Speichern mit einer Meldung und prüft den Bereich (1 bis 365 Tage).
+- „Gesamt“ ist kein eigener Menüpunkt mehr, sondern der erste Tab im Bestand (Gesamt, Rechts, Links). Dort lässt sich nach Gefrierschrank oder Kategorie gruppieren, und jedes Fach hat sein Plus.
+
 ## [1.1.0] - 2026-12-20
 
 - Bestand: Zum Aktualisieren von oben nach unten ziehen.
