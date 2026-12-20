@@ -84,7 +84,8 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     var editing by remember { mutableStateOf<Article?>(null) }
 
     val dense = c.prefs.density == "dicht"
-    val freezer = state.freezers.firstOrNull { it.id == freezerId }
+    val freezers = c.prefs.orderFreezers(state.freezers) { it.id }
+    val freezer = freezers.firstOrNull { it.id == freezerId }
     val all = freezer == null
 
     if (state.freezers.isEmpty()) {
@@ -110,7 +111,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     val count: (String?) -> Int = { s -> inFreezer.count { matches(it, s) } }
 
     val freezerName = state.freezers.associate { it.id to it.name }
-    val freezerOrder = state.freezers.withIndex().associate { it.value.id to it.index }
+    val freezerOrder = freezers.withIndex().associate { it.value.id to it.index }
     val compartmentById = state.compartments.associateBy { it.id }
     fun placeOf(a: Article): String {
         val comp = compartmentById[a.compartmentId] ?: return ""
@@ -143,11 +144,11 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             ScrollableTabRow(
-                selectedTabIndex = if (freezer == null) 0 else state.freezers.indexOf(freezer) + 1,
+                selectedTabIndex = if (freezer == null) 0 else freezers.indexOf(freezer) + 1,
                 edgePadding = 12.dp,
             ) {
                 FreezerTab(selected = all, onClick = { freezerId = ALL_FREEZERS }, text = { Text("Gesamt") })
-                state.freezers.forEach { f ->
+                freezers.forEach { f ->
                     FreezerTab(
                         selected = f.id == freezer?.id,
                         onClick = { freezerId = f.id },
