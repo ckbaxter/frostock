@@ -40,7 +40,7 @@ import de.ckbaxter.frostock.data.Freezer
 import de.ckbaxter.frostock.data.State
 import kotlinx.coroutines.launch
 
-/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Gerät (Verbindung, Aktualisieren, Abmelden), Version. */
+/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Gerät (Verbindung, Aktualisieren, Abmelden), Version, Updates. */
 @Composable
 fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     val c = LocalContainer.current
@@ -244,6 +244,9 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
             VersionRow("App", appVersion)
             VersionRow("Server", serverVersion ?: "wird abgefragt …")
         }
+
+        SectionTitle("Updates")
+        UpdateSection()
     }
 
     renaming?.let { f ->

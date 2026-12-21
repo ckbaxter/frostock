@@ -1,6 +1,7 @@
 name: Android-App veröffentlichen
 
-# Ein Git-Tag android-vX.Y.Z baut die signierte APK und hängt sie an ein GitHub-Release (frostock-X.Y.Z.apk).
+# Ein Git-Tag android-vX.Y.Z baut die signierte APK und hängt sie an ein GitHub-Release
+# (frostock-X.Y.Z.apk und frostock-X.Y.Z.apk.sha256 für die Update-Prüfung der App).
 #
 #   make android-release V=0.1.0      (oder von Hand: git tag android-v0.1.0 && git push origin android-v0.1.0)
 #
@@ -87,10 +88,16 @@ jobs:
           apk="$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)"
           cp "$apk" "frostock-${{ steps.ver.outputs.version }}.apk"
 
+      # Die App prüft vor dem Installieren eines Updates diese Prüfsumme (Format von sha256sum).
+      - name: Prüfsumme erzeugen
+        run: sha256sum "frostock-${{ steps.ver.outputs.version }}.apk" > "frostock-${{ steps.ver.outputs.version }}.apk.sha256"
+
       - name: Release anlegen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "frostock-${{ steps.ver.outputs.version }}.apk" \
+          gh release create "$GITHUB_REF_NAME" \
+            "frostock-${{ steps.ver.outputs.version }}.apk" \
+            "frostock-${{ steps.ver.outputs.version }}.apk.sha256" \
             --title "Frostock für Android ${{ steps.ver.outputs.version }}" \
             --notes-file "$RUNNER_TEMP/notes.md"

@@ -8,6 +8,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -26,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.LifecycleStartEffect
+import de.ckbaxter.frostock.data.UpdateState
 import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
@@ -58,6 +61,10 @@ fun AppRoot() {
     val snackbar = remember { SnackbarHostState() }
     val notify: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val updateState by c.updater.state.collectAsState()
+    val updateReady = updateState is UpdateState.Available
+
+    UpdateHost()
 
     Scaffold(
         bottomBar = {
@@ -66,7 +73,13 @@ fun AppRoot() {
                     NavigationBarItem(
                         selected = tab == i,
                         onClick = { tab = i },
-                        icon = { Icon(t.icon, contentDescription = t.label) },
+                        icon = {
+                            if (t == Tab.MEHR && updateReady) {
+                                BadgedBox(badge = { Badge() }) { Icon(t.icon, contentDescription = "${t.label}, Update verfügbar") }
+                            } else {
+                                Icon(t.icon, contentDescription = t.label)
+                            }
+                        },
                         label = { Text(t.label) },
                     )
                 }
