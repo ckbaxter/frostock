@@ -4,12 +4,16 @@ Frostock ist eine Verwaltung für zwei Gefriergeräte im Heimnetz: Was liegt wo,
 
 Dieses Dokument ist der Plan für die Umsetzung. Die Mockups liegen als Claude-Artefakt "Gefrierschrank-App: Mockups" (Stand Dezember 2026, Links im Projekt).
 
+**Stand 21.12.2026:** Phasen 0 bis 4 sind erledigt, Server und Android-App sind im Einsatz (Server 1.2.7, Android 1.2.9). Offen ist Phase 5.
+
 ## Umfang MVP
 
 - Gefriergeräte mit frei wählbarem Namen, je Gerät nummerierte Fächer
 - Artikel mit Packungen (Stück), Gramm, Portionen (eigene Felder), Einfrierdatum, Haltbarkeitsdatum, Notiz, optionalem Foto
 - Haltbarkeit standardmäßig 6 Monate ab Einfrieren, pro Artikel änderbar
 - Mengen schnell anpassen: Packungen und Portionen mit −1/+1, Gewicht per direkter Eingabe
+- Daten in deutscher Schreibweise (TT.MM.JJJJ), Auswahl per Kalender
+- Detailansicht: Kategorien als farbige Pillen, Status mit Symbol und Farbe, Notiz falls vorhanden
 - Umbuchen zwischen Fächern und Geräten, mit Verlauf
 - Kategorien und Unterkategorien (zwei Ebenen), frei anlegbar, jede mit eigener Farbe
 - Warnungen "Bald fällig" und "Abgelaufen"
@@ -34,7 +38,7 @@ assets/     Icon (SVG-Quelle, PNG-Exporte)
 Dockerfile  Container für den Server (liefert auch die Weboberfläche aus)
 ```
 
-Vorschlag (noch zu bestätigen): Python mit FastAPI und SQLite, wie bei statusdeck. Die Weboberfläche ohne schweres Framework, Verhalten wie bei den anderen Projekten. SQLite liegt im Docker-Volume, das reicht für einen Haushalt.
+Technik (bestätigt): Python mit FastAPI, ausgeliefert mit uvicorn (andere Projekte nutzen waitress, hier bleibt es bewusst bei uvicorn), und SQLite. Die Weboberfläche kommt ohne schweres Framework aus, Verhalten wie bei den anderen Projekten. SQLite liegt im Docker-Volume, das reicht für einen Haushalt.
 
 ### Sync
 
@@ -72,8 +76,9 @@ Alle Pfade unter `/api/v1`. Antworten als JSON, Änderungen mit Versionsnummer.
 
 ### Zugriff und HTTPS
 
-- Kein Benutzerkonto. Ein Gerät bekommt einen Token, nachdem jemand auf dem Server einen einmaligen Kopplungscode bestätigt hat. Der Token wird als Hash gespeichert.
-- Safari braucht für die PWA und den Service Worker eine sichere Verbindung (HTTPS), und Android blockiert ab Version 9 unverschlüsseltes HTTP standardmäßig. Deshalb läuft der Server hinter einem Reverse-Proxy mit Zertifikat. Der Weg dorthin (vorhandener Proxy des Docker-Hosts oder eigenes Zertifikat) wird in Phase 2 entschieden. Die konkreten Hostnamen gehören nicht ins Repository.
+- Kein Benutzerkonto. Persönliche Einstellungen wie die Reihenfolge der Gefrierschränke oder die Ansichtsdichte gelten deshalb pro Gerät.
+- Ein Gerät bekommt einen Token, nachdem jemand auf dem Server einen einmaligen Kopplungscode bestätigt hat. Der Token wird als Hash gespeichert.
+- Safari braucht für die PWA und den Service Worker eine sichere Verbindung (HTTPS), und Android blockiert ab Version 9 unverschlüsseltes HTTP standardmäßig. Deshalb läuft der Server hinter einem Reverse-Proxy mit Zertifikat. Das ist umgesetzt, HTTPS läuft über den Proxy. Die konkreten Hostnamen gehören nicht ins Repository.
 
 ### Backup
 
@@ -86,10 +91,10 @@ Alle Pfade unter `/api/v1`. Antworten als JSON, Änderungen mit Versionsnummer.
 |---|---|---|---|
 | 0 | Konzept, Mockups, Repository, Icon, Release-Gerüst | Plan, Mockups, Makefile, Workflows | erledigt |
 | 1 | Datenmodell und API-Beschreibung | `docs/api.md`, Datenmodell festgeschrieben | erledigt |
-| 2 | Server im Container: Token-Kopplung, HTTPS, Export/Import, Tests | Image in ghcr.io, erster Release-Tag | Code und Tests fertig (32 Tests), Docker-Build und HTTPS-Weg offen |
-| 3 | Weboberfläche (PWA) für das iPad | Bedienung am iPad wie in den Mockups | Code fertig, im Browser geprüft, am iPad offen |
-| 4 | Android-App: MVP | signierte APK als GitHub-Release | Code fertig, Build erst in GitHub Actions (Sandbox ohne Android-SDK) |
-| 5 | Feinschliff: Sync-Konflikte, Benachrichtigungen, Verlauf, Import aus Frizor (manuell) | Vollständige Version 1.0 | offen |
+| 2 | Server im Container: Token-Kopplung, HTTPS, Export/Import, Tests | Image in ghcr.io, erster Release-Tag | erledigt, im Einsatz (HTTPS über Proxy) |
+| 3 | Weboberfläche (PWA) für das iPad | Bedienung am iPad wie in den Mockups | erledigt |
+| 4 | Android-App: MVP | signierte APK als GitHub-Release | erledigt, im Einsatz |
+| 5 | Feinschliff: Sync, Benachrichtigungen für bald fällige Artikel, Frizor-Import über eine Importdatei | Vollständige Version 1.0 | offen |
 
 Jede Phase endet mit einem Release-Tag. Die Server-Version und die App-Version werden getrennt gezählt.
 
@@ -100,14 +105,15 @@ Jede Phase endet mit einem Release-Tag. Die Server-Version und die App-Version w
 - **Signatur:** Die App-Signatur liegt als Secret im Repository (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). Der Keystore selbst wird nie committet, und eine Sicherungskopie gehört außerhalb des Repositorys. Geht der Keystore verloren, lässt sich keine neue Version mehr über die alte installieren.
 - **Pakete:** Das Repository ist privat, also ist auch das GHCR-Paket zunächst privat. Der Docker-Host braucht dafür einen Login bei ghcr.io mit einem Token, das Paket lesen darf. Das Token gehört in die Umgebung des Hosts, nicht ins Repository.
 - **Deployment auf dem Host:** `make deploy` holt das neue Image und startet den Container neu. Die `.env` mit Port und Image liegt nur auf dem Host.
+- **Wer auslöst:** Releases und Deployment (`make release`, `make android-release`, `make deploy`) löst der Nutzer selbst aus. Änderungen werden über Pull Requests nach `main` gemergt, Release-Tags entstehen erst danach.
 
 ## Datenschutz im Repository
 
 Das Repository ist privat, und trotzdem gilt: keine echten Inventardaten, keine Hostnamen, IP-Adressen, Tokens, Passwörter oder Keystores im Repository. `.env.example` enthält nur Platzhalter. `data/` ist ignoriert. Testdaten sind erfunden.
 
-## Standard-Kategorien (Vorschlag, Freigabe ausstehend)
+## Standard-Kategorien (aus Frizor)
 
-Aus dem Frizor-Standard übernommen, Farben leicht abgedunkelt, wo weiße Schrift zu schwach wäre. Erst nach Freigabe in die App eingebaut.
+Aus dem Frizor-Standard übernommen, Farben leicht abgedunkelt, wo weiße Schrift zu schwach wäre. Die Zuordnung hat der Nutzer selbst gemacht. Die Kategorien werden nicht vorab in die App eingebaut, sondern erst am Ende in die Frizor-Importdatei (Phase 5).
 
 | Kategorie | Unterkategorien | Farbe |
 |---|---|---|
@@ -124,7 +130,5 @@ Hackfleisch gehört voraussichtlich zu Rindfleisch.
 
 ## Offene Punkte
 
-1. Freigabe der Standard-Kategorien (siehe oben).
-2. Bestätigung des Technik-Vorschlags (FastAPI, SQLite, PWA ohne schweres Framework).
-3. HTTPS-Weg auf dem Docker-Host (Phase 2).
-4. Markenprüfung des Namens Frostock. Die Suche hat keine gleichnamige Gefrierschrank-App gefunden, eine echte Prüfung steht aber noch aus.
+1. Phase 5: Sync-Feinschliff, Benachrichtigungen für bald fällige Artikel, Frizor-Importdatei mit den Kategorien.
+2. Markenprüfung des Namens Frostock. Die Suche hat keine gleichnamige Gefrierschrank-App gefunden, eine echte Prüfung steht aber noch aus.
