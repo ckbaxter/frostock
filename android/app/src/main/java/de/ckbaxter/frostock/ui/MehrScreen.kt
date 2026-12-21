@@ -40,7 +40,7 @@ import de.ckbaxter.frostock.data.Freezer
 import de.ckbaxter.frostock.data.State
 import kotlinx.coroutines.launch
 
-/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Abmelden, Version. */
+/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Gerät (Verbindung, Aktualisieren, Abmelden), Version. */
 @Composable
 fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     val c = LocalContainer.current
@@ -197,8 +197,47 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
         }
 
         SectionTitle("Gerät")
-        Text("Dieses Gerät ist mit dem Server gekoppelt.", style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
+        Text(
+            "Dieses Gerät ist mit dem Server gekoppelt" + (c.prefs.serverUrl?.let { " ($it)" } ?: "") + ".",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        val (syncStatus, now) = rememberSyncStatus()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(syncStatus.successText(now), style = MaterialTheme.typography.bodyMedium)
+            syncStatus.lastError?.let {
+                Text(
+                    "Letzter Versuch fehlgeschlagen: ${it.userMessage()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Text(
+                "Die App aktualisiert sich beim Öffnen sofort, danach bei jeder Änderung auf dem Server " +
+                    "und spätestens jede Minute. Im Hintergrund wird nicht aktualisiert.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        var syncing by remember { mutableStateOf(false) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                enabled = !syncing,
+                onClick = {
+                    scope.launch {
+                        syncing = true
+                        try {
+                            c.store.sync()
+                            notify("Aktualisiert ✓")
+                        } catch (e: Exception) {
+                            notify("Aktualisieren fehlgeschlagen: ${e.userMessage()}")
+                        } finally {
+                            syncing = false
+                        }
+                    }
+                },
+            ) { Text(if (syncing) "Aktualisiere …" else "Jetzt aktualisieren") }
+            OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
+        }
 
         SectionTitle("Version")
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

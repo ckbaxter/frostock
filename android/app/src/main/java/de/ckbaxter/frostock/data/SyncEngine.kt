@@ -12,8 +12,11 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Hält den Stand aktuell: Ereignisstrom (SSE) mit Neuverbindung, dazu ein Polling-Fallback.
- * Bei jedem "changed"-Ereignis wird /sync abgerufen.
+ * Hält den Stand aktuell, solange die App im Vordergrund ist (Start und Stopp steuert AppRoot):
+ * - beim Start (also auch bei jeder Rückkehr in die App) sofort ein Abruf von /sync,
+ * - danach der Ereignisstrom (SSE): Bei jedem "changed"-Ereignis wird /sync abgerufen,
+ * - zusätzlich jede Minute ein Abruf, falls der Ereignisstrom unbemerkt hängt.
+ * Bricht der Strom ab, wird neu verbunden (Wartezeit wächst bei Fehlern bis 30 Sekunden).
  */
 class SyncEngine(
     private val api: Api,

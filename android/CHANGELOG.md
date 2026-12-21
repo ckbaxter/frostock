@@ -4,6 +4,12 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Bestand: Am Ende der Liste steht, wann zuletzt erfolgreich aktualisiert wurde (z. B. „Aktualisiert: vor 2 Min.“). Klappt das Aktualisieren nicht, erscheint oben ein roter Hinweis mit dem Stand der Daten.
+- Bestand: Herunterziehen meldet jetzt auch den Erfolg („Aktualisiert ✓“), nicht nur Fehler.
+- Mehr → Gerät: Server-Adresse, Zeitpunkt der letzten Aktualisierung, ein letzter Fehler und ein Knopf „Jetzt aktualisieren“.
+- Aktualisiert wird nur noch im Vordergrund und beim Zurückkehren in die App sofort. Bisher blieb die Verbindung im Hintergrund offen, und nach der Rückkehr konnte der Stand bis zu einer Minute alt sein.
+- Hängt der Ereignisstrom unbemerkt (z. B. nach WLAN-Wechsel), merkt die App das nach 75 Sekunden ohne Ping und verbindet neu.
+
 ## [1.2.8] - 2026-12-21
 
 - Bestand: Suche und Filter sind eingeklappt und sitzen als Lupe und Filter-Symbol rechts neben den Gefrierschrank-Tabs. Die Lupe öffnet das Suchfeld (✕ schließt es und löscht den Suchtext), das Filter-Symbol klappt Status, Kategorie und Gruppierung auf. Aktive Filter zeigt eine Zahl am Symbol, eingeklappt stehen sie als kleine Chips mit ✕ unter den Tabs.

@@ -1,5 +1,6 @@
 package de.ckbaxter.frostock.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,16 @@ data class ArticleDraft(
     val categoryIds: List<String>,
 )
 
+/**
+ * Stand der Verbindung zum Server.
+ * [lastSuccessAt]: Zeitpunkt des letzten erfolgreichen Abrufs (Epoch-Millisekunden), null = noch nie.
+ * [lastError]: Fehler des letzten Abrufs, null wenn er geklappt hat.
+ */
+data class SyncStatus(
+    val lastSuccessAt: Long? = null,
+    val lastError: Throwable? = null,
+)
+
 class Store(private val api: Api) {
 
     private val mutex = Mutex()
@@ -50,14 +61,28 @@ class Store(private val api: Api) {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** Holt alle Änderungen seit dem letzten Stand. Bei geänderter Epoch (z. B. nach Import) alles neu. */
+    private val _syncStatus = MutableStateFlow(SyncStatus())
+    val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
+
+    /**
+     * Holt alle Änderungen seit dem letzten Stand. Bei geänderter Epoch (z. B. nach Import) alles neu.
+     * Erfolg und Fehler landen in [syncStatus]; Fehler werden zusätzlich weitergeworfen.
+     */
     suspend fun sync() = mutex.withLock {
-        var response = fetch(cursor)
-        if (epoch != null && response.epoch != epoch) {
-            clearAll()
-            response = fetch(0)
+        try {
+            var response = fetch(cursor)
+            if (epoch != null && response.epoch != epoch) {
+                clearAll()
+                response = fetch(0)
+            }
+            apply(response)
+            _syncStatus.value = SyncStatus(lastSuccessAt = System.currentTimeMillis(), lastError = null)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _syncStatus.value = _syncStatus.value.copy(lastError = e)
+            throw e
         }
-        apply(response)
     }
 
     private suspend fun fetch(since: Long): SyncResponse {

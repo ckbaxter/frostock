@@ -289,12 +289,21 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                 }
             }
 
+            SyncErrorBanner()
+
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = {
                     scope.launch {
                         refreshing = true
-                        try { c.store.sync() } catch (e: Exception) { notify(e.userMessage()) } finally { refreshing = false }
+                        try {
+                            c.store.sync()
+                            notify("Aktualisiert ✓")
+                        } catch (e: Exception) {
+                            notify("Aktualisieren fehlgeschlagen: ${e.userMessage()}")
+                        } finally {
+                            refreshing = false
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -363,7 +372,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                         }
                     }
                 }
-                item { Spacer(Modifier.height(8.dp)) }
+                item(key = "sync-footer") { SyncFooter(Modifier.padding(top = 4.dp)) }
             }
             }
         }
