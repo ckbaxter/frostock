@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-21
+
 - Kategorie „Gemüse“ (und andere kräftige mittlere Farben) hat jetzt auch in der App weiße statt schwarzer Schrift, wie auf dem Server.
 
 ## [1.2.4] - 2026-12-21
