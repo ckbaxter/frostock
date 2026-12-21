@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-21
+
 - Weboberfläche: Im Artikeldetail ließ sich nichts eingeben (Gewicht, vorher auch die Fach-Auswahl beim Umbuchen). Jeder Tipp in den Dialog öffnete den Artikel neu, dabei verschwand das Feld samt Tastatur.
 - Weboberfläche: Packungen und Portionen lassen sich neben −1/+1 auch direkt als Zahl eingeben (im Detail und beim Anlegen). Übernommen wird mit Enter bzw. „Fertig“ oder beim Verlassen des Feldes.
 
