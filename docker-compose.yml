@@ -1,5 +1,6 @@
 services:
   frostock:
+    container_name: frostock
     image: ${FROSTOCK_IMAGE:-ghcr.io/ckbaxter/frostock}:${FROSTOCK_IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:

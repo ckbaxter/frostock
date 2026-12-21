@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- `docker-compose.yml`: Der Container heißt jetzt fest `frostock` statt `frostock-frostock-1` (`container_name`).
+
 ## [1.2.5] - 2026-12-21
 
 - Kategorie „Gemüse“ (und andere kräftige mittlere Farben) hat jetzt weiße statt schwarzer Schrift: Weiß wird genommen, sobald es mindestens 4:1 Kontrast hat. Gilt für `textColor` vom Server und in der Weboberfläche.
