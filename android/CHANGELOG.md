@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
 - Detailblatt: Kategorien stehen als farbige Pillen in ihrer Kategoriefarbe direkt unter dem Namen, Schrift schwarz oder weiß je nach Kontrast.
 - Detailblatt: Der Status hat ein Symbol und eine Farbe (grün „In Ordnung“, gelb „Bald fällig“, rot „Abgelaufen“ mit Anzahl Tagen), im dunklen Design aufgehellt.
 - Detailblatt: Die Notiz des Artikels wird angezeigt, wenn eine vorhanden ist.
