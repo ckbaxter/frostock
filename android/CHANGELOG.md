@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Kategorie „Gemüse“ (und andere kräftige mittlere Farben) hat jetzt auch in der App weiße statt schwarzer Schrift, wie auf dem Server.
+
 ## [1.2.4] - 2026-12-21
 
 - Detailblatt: Packungen und Portionen lassen sich neben −1/+1 auch direkt als Zahl eingeben. Übernommen wird mit „Fertig“ auf der Tastatur oder beim Verlassen des Feldes.

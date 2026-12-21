@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Kategorie „Gemüse“ (und andere kräftige mittlere Farben) hat jetzt weiße statt schwarzer Schrift: Weiß wird genommen, sobald es mindestens 4:1 Kontrast hat. Gilt für `textColor` vom Server und in der Weboberfläche.
+
 ## [1.2.4] - 2026-12-21
 
 - Weboberfläche: Im Artikeldetail ließ sich nichts eingeben (Gewicht, vorher auch die Fach-Auswahl beim Umbuchen). Jeder Tipp in den Dialog öffnete den Artikel neu, dabei verschwand das Feld samt Tastatur.

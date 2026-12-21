@@ -48,8 +48,10 @@ fun textColorFor(hex: String): String {
     // Graue Töne bis mittlerer Helligkeit: immer weiße Schrift, wie auf dem Server.
     val spread = maxOf(rgb.first, rgb.second, rgb.third) - minOf(rgb.first, rgb.second, rgb.third)
     if (spread <= 32 && lum <= 0.35) return "#FFFFFF"
-    val contrastBlack = (lum + 0.05) / 0.05
     val contrastWhite = 1.05 / (lum + 0.05)
+    // Kräftige mittlere Farben (z. B. Gemüse-Grün): Weiß, sobald es mindestens 4:1 Kontrast hat.
+    if (contrastWhite >= 4.0) return "#FFFFFF"
+    val contrastBlack = (lum + 0.05) / 0.05
     return if (contrastBlack >= contrastWhite) "#000000" else "#FFFFFF"
 }
 
