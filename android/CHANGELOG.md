@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Updates: Die App installiert nicht mehr selbst. „Herunterladen“ öffnet die APK im Browser, installiert wird danach über den Paket-Installer von Android. Damit braucht Frostock die Berechtigung „Apps installieren“ nicht mehr, wegen der Play Protect die App als gefährlich eingestuft hatte.
+
 ## [1.4.0] - 2026-12-21
 
 - Updates: Die App sucht einmal am Tag beim Start in den GitHub-Releases nach einer neuen Version und bietet sie mit den Release-Notizen an („Installieren“, „Später“, „Überspringen“). Unter Mehr → Updates lässt sich auch von Hand suchen und die tägliche Prüfung abschalten.

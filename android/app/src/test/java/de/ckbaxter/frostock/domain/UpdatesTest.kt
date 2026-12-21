@@ -40,7 +40,7 @@ class UpdatesTest {
         val u = pickUpdate(releases, "1.3.0")!!
         assertEquals("1.4.0", u.version)
         assertEquals("frostock-1.4.0.apk", u.apkName)
-        assertEquals("https://example.invalid/frostock-1.4.0.apk.sha256", u.sha256Url)
+        assertEquals("https://example.invalid/frostock-1.4.0.apk", u.apkUrl)
         assertEquals("Notizen zu android-v1.4.0", u.notes)
     }
 
@@ -75,17 +75,8 @@ class UpdatesTest {
         val releases = json.decodeFromString<List<GhRelease>>(text)
         val u = pickUpdate(releases, "1.3.0")!!
         assertEquals(12345L, u.apkSize)
-        assertNull(u.sha256Url)
-        assertEquals("abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", u.digestSha256)
-    }
-
-    @Test
-    fun sha256DateiLesen() {
-        val h = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-        assertEquals(h, parseSha256File("$h  frostock-1.4.0.apk\n"))
-        assertEquals(h, parseSha256File(h.uppercase()))
-        assertNull(parseSha256File("kaputt"))
-        assertNull(parseSha256File(""))
+        assertEquals("https://github.com/x/y/releases/download/android-v1.4.0/frostock-1.4.0.apk", u.apkUrl)
+        assertEquals("https://github.com/x/y/releases/tag/android-v1.4.0", u.pageUrl)
     }
 
     @Test

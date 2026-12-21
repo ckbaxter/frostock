@@ -33,7 +33,7 @@ Die Datei `.env` liegt nur lokal, auf dem Docker-Host. Eine Vorlage mit Platzhal
 
 - Server und Weboberfläche: Container-Image in der GitHub Container Registry (`ghcr.io/ckbaxter/frostock`) und GitHub-Release je Tag `vX.Y.Z`.
 - Android-App: signierte APK als Anhang am GitHub-Release je Tag `android-vX.Y.Z`, dazu `frostock-X.Y.Z.apk.sha256`.
-- Die App sucht selbst nach Updates (einmal am Tag oder unter Mehr → Updates), prüft Prüfsumme und Signatur und installiert über den Paket-Installer von Android. Beim ersten Update muss „Unbekannte Apps installieren“ für Frostock erlaubt werden.
+- Die App sucht selbst nach Updates (einmal am Tag oder unter Mehr → Updates). „Herunterladen“ öffnet die APK im Browser, installiert wird über den Paket-Installer von Android. Die App selbst hat kein Installationsrecht, damit Play Protect sie nicht als gefährlich einstuft.
 
 ## Lizenz
 

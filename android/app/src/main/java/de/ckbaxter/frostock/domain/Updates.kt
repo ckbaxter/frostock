@@ -28,11 +28,9 @@ data class GhAsset(
     val name: String,
     @SerialName("browser_download_url") val downloadUrl: String,
     val size: Long = 0,
-    /** Bei neueren Releases liefert GitHub hier z. B. "sha256:…". */
-    val digest: String? = null,
 )
 
-/** Ein gefundenes App-Update. [sha256Url] zeigt auf die Datei `frostock-X.Y.Z.apk.sha256` aus dem Release-Workflow. */
+/** Ein gefundenes App-Update. [apkUrl] öffnet die App im Browser, der die APK herunterlädt. */
 data class UpdateInfo(
     val version: String,
     val tag: String,
@@ -40,8 +38,6 @@ data class UpdateInfo(
     val apkName: String,
     val apkUrl: String,
     val apkSize: Long,
-    val sha256Url: String?,
-    val digestSha256: String?,
     val pageUrl: String?,
 )
 
@@ -79,7 +75,6 @@ fun pickUpdate(releases: List<GhRelease>, installed: String): UpdateInfo? {
         ?: return null
     if (compareVersions(best.tagName, installed) <= 0) return null
     val apk = best.assets.first { it.name.endsWith(".apk") }
-    val sha = best.assets.firstOrNull { it.name == apk.name + ".sha256" }
     return UpdateInfo(
         version = best.tagName.removePrefix(ANDROID_TAG_PREFIX),
         tag = best.tagName,
@@ -87,16 +82,8 @@ fun pickUpdate(releases: List<GhRelease>, installed: String): UpdateInfo? {
         apkName = apk.name,
         apkUrl = apk.downloadUrl,
         apkSize = apk.size,
-        sha256Url = sha?.downloadUrl,
-        digestSha256 = apk.digest?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(),
         pageUrl = best.htmlUrl,
     )
-}
-
-/** Liest den Hash aus einer Datei im Format von `sha256sum` ("<hash>  <datei>"). */
-fun parseSha256File(text: String): String? {
-    val hash = text.trim().split(Regex("\\s+")).firstOrNull()?.lowercase() ?: return null
-    return hash.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
 }
 
 /** Ob die tägliche automatische Prüfung wieder fällig ist. */
