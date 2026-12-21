@@ -80,4 +80,18 @@ class LogicTest {
         val d = LocalDate.of(2027, 3, 31)
         assertEquals(d, fromPickerMillis(toPickerMillis(d)))
     }
+
+    @Test
+    fun aktualisiertAnzeige() {
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        // 21.12.2026 15:30 Ortszeit (14:30 UTC)
+        val now = java.time.Instant.parse("2026-12-21T14:30:00Z").toEpochMilli()
+        val min = 60_000L
+        assertEquals("gerade eben", syncedLabel(now - 30_000, now, zone))
+        assertEquals("gerade eben", syncedLabel(now + 5_000, now, zone))
+        assertEquals("vor 1 Min.", syncedLabel(now - min, now, zone))
+        assertEquals("vor 59 Min.", syncedLabel(now - 59 * min, now, zone))
+        assertEquals("heute 14:30", syncedLabel(now - 60 * min, now, zone))
+        assertEquals("20.12.2026 23:50", syncedLabel(now - (15 * 60 + 40) * min, now, zone))
+    }
 }

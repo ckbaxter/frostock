@@ -36,6 +36,24 @@ fun germanDateTime(iso: String, zone: java.time.ZoneId = java.time.ZoneId.system
     runCatching { Instant.parse(iso).atZone(zone).format(GERMAN_DATE_TIME) }
         .getOrDefault(iso.take(16).replace('T', ' '))
 
+private val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+/**
+ * Wann zuletzt erfolgreich aktualisiert wurde, kurz und lesbar:
+ * „gerade eben“ (unter 1 Minute), „vor 5 Min.“ (unter 1 Stunde), „heute 14:05“, sonst „20.12.2026 14:05“.
+ */
+fun syncedLabel(atMillis: Long, nowMillis: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+    val minutes = (nowMillis - atMillis).coerceAtLeast(0) / 60_000
+    val at = Instant.ofEpochMilli(atMillis).atZone(zone)
+    val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
+    return when {
+        minutes < 1 -> "gerade eben"
+        minutes < 60 -> "vor $minutes Min."
+        at.toLocalDate() == now.toLocalDate() -> "heute ${at.format(CLOCK)}"
+        else -> at.format(GERMAN_DATE_TIME)
+    }
+}
+
 /** Der Material-Kalender rechnet in UTC-Millisekunden um Mitternacht. */
 fun toPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 

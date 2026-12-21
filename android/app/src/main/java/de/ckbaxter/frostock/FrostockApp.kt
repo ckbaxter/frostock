@@ -29,8 +29,11 @@ class Container(app: Application) {
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
-    /** Eigener Client für den Ereignisstrom: ohne Lese-Timeout, sonst bricht die Verbindung ab. */
-    val streamClient: OkHttpClient = client.newBuilder().readTimeout(0, TimeUnit.SECONDS).build()
+    /**
+     * Eigener Client für den Ereignisstrom. Der Server schickt etwa alle 25 Sekunden einen Ping.
+     * Kommt 75 Sekunden lang gar nichts, ist die Verbindung tot (z. B. nach WLAN-Wechsel) und wird neu aufgebaut.
+     */
+    val streamClient: OkHttpClient = client.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()
 
     val api = Api(prefs, client)
     val store = Store(api)

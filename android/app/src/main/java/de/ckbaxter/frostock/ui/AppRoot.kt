@@ -16,7 +16,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
@@ -46,11 +46,16 @@ fun AppRoot() {
         return
     }
 
-    LaunchedEffect(Unit) { c.sync.start(this) }
+    val scope = rememberCoroutineScope()
+    // Aktualisieren nur im Vordergrund: Beim Zurückkehren in die App wird sofort abgerufen,
+    // im Hintergrund bleibt keine Verbindung offen.
+    LifecycleStartEffect(Unit) {
+        c.sync.start(scope)
+        onStopOrDispose { c.sync.stop() }
+    }
 
     val state by c.store.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val notify: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
