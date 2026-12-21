@@ -26,6 +26,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.materialIcon
+import androidx.compose.material.icons.materialPath
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
@@ -65,6 +77,15 @@ internal enum class StatusFilter(val label: String, val status: String?) {
 
 private const val ALL_FREEZERS = "all"
 
+/** Filter-Symbol (drei kürzer werdende Linien), da es im Kern-Iconsatz fehlt. */
+private val FilterIcon: ImageVector = materialIcon(name = "Filled.FilterList") {
+    materialPath {
+        moveTo(10f, 18f); horizontalLineToRelative(4f); verticalLineToRelative(-2f); horizontalLineToRelative(-4f); close()
+        moveTo(3f, 6f); verticalLineToRelative(2f); horizontalLineToRelative(18f); verticalLineTo(6f); close()
+        moveTo(6f, 13f); horizontalLineToRelative(12f); verticalLineToRelative(-2f); horizontalLineTo(6f); close()
+    }
+}
+
 /** Ein Block der Liste: ein Fach (mit Plus) oder, in der Gesamtansicht nach Kategorie, eine Kategorie. */
 private data class Group(val key: String, val title: String, val color: String?, val articles: List<Article>, val compartmentId: String?)
 
@@ -83,6 +104,8 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     var filter by remember { mutableStateOf(StatusFilter.ALL) }
     var query by remember { mutableStateOf("") }
     var catFilter by remember { mutableStateOf(setOf<String>()) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
     var showCatDialog by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Article?>(null) }
     var showForm by remember { mutableStateOf(false) }
@@ -125,6 +148,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
         return "${freezerName[comp.freezerId] ?: "?"} · Fach ${comp.number}"
     }
     val filterActive = filter != StatusFilter.ALL || q.isNotEmpty() || catFilter.isNotEmpty()
+    val activeFilters = (if (filter != StatusFilter.ALL) 1 else 0) + (if (catFilter.isNotEmpty()) 1 else 0)
 
     val groups: List<Group> = if (all && byCategory) {
         val placed = mutableSetOf<String>()
@@ -160,52 +184,108 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            ScrollableTabRow(
-                selectedTabIndex = if (freezer == null) 0 else freezers.indexOf(freezer) + 1,
-                edgePadding = 12.dp,
-            ) {
-                FreezerTab(selected = all, onClick = { freezerId = ALL_FREEZERS }, text = { Text("Gesamt") })
-                freezers.forEach { f ->
-                    FreezerTab(
-                        selected = f.id == freezer?.id,
-                        onClick = { freezerId = f.id },
-                        text = { Text(f.name) },
+            // Kopfzeile: Tabs, rechts daneben Suche und Filter. Beides klappt nur bei Bedarf auf, damit die Liste Platz hat.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ScrollableTabRow(
+                    selectedTabIndex = if (freezer == null) 0 else freezers.indexOf(freezer) + 1,
+                    edgePadding = 12.dp,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    FreezerTab(selected = all, onClick = { freezerId = ALL_FREEZERS }, text = { Text("Gesamt") })
+                    freezers.forEach { f ->
+                        FreezerTab(
+                            selected = f.id == freezer?.id,
+                            onClick = { freezerId = f.id },
+                            text = { Text(f.name) },
+                        )
+                    }
+                }
+                IconButton(onClick = {
+                    if (searchOpen) { query = ""; searchOpen = false } else searchOpen = true
+                }) {
+                    Icon(
+                        if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
+                        contentDescription = if (searchOpen) "Suche schließen" else "Suchen",
+                        tint = if (q.isNotEmpty()) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                     )
+                }
+                IconButton(onClick = { filtersOpen = !filtersOpen }, modifier = Modifier.padding(end = 4.dp)) {
+                    BadgedBox(badge = { if (activeFilters > 0) Badge { Text("$activeFilters") } }) {
+                        Icon(
+                            FilterIcon,
+                            contentDescription = if (filtersOpen) "Filter einklappen" else "Filter anzeigen",
+                            tint = if (filtersOpen || activeFilters > 0) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                        )
+                    }
                 }
             }
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("Suchen") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatusFilter.entries.forEach { f ->
-                    FilterChip(
-                        selected = filter == f,
-                        onClick = { filter = f },
-                        label = { Text("${f.label} ${count(f.status)}") },
-                    )
-                }
-                AssistChip(
-                    onClick = { showCatDialog = true },
-                    label = { Text(if (catFilter.isEmpty()) "Kategorie" else "Kategorie (${catFilter.size})") },
+            if (searchOpen) {
+                val focus = remember { FocusRequester() }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Suchen") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = "Suchtext löschen") }
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).focusRequester(focus),
                 )
+                LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
             }
 
-            if (all) {
+            if (filtersOpen) {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(selected = !byCategory, onClick = { byCategory = false }, label = { Text("Nach Gefrierschrank") })
-                    FilterChip(selected = byCategory, onClick = { byCategory = true }, label = { Text("Nach Kategorie") })
+                    StatusFilter.entries.forEach { f ->
+                        FilterChip(
+                            selected = filter == f,
+                            onClick = { filter = f },
+                            label = { Text("${f.label} ${count(f.status)}") },
+                        )
+                    }
+                    AssistChip(
+                        onClick = { showCatDialog = true },
+                        label = { Text(if (catFilter.isEmpty()) "Kategorie" else "Kategorie (${catFilter.size})") },
+                    )
+                }
+                if (all) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(selected = !byCategory, onClick = { byCategory = false }, label = { Text("Nach Gefrierschrank") })
+                        FilterChip(selected = byCategory, onClick = { byCategory = true }, label = { Text("Nach Kategorie") })
+                    }
+                }
+            } else if (activeFilters > 0) {
+                // Eingeklappt: aktive Filter bleiben sichtbar und lassen sich mit ✕ einzeln aufheben
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (filter != StatusFilter.ALL) {
+                        InputChip(
+                            selected = true,
+                            onClick = { filter = StatusFilter.ALL },
+                            label = { Text("${filter.label} ${count(filter.status)}") },
+                            trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "Filter aufheben", modifier = Modifier.size(18.dp)) },
+                        )
+                    }
+                    if (catFilter.isNotEmpty()) {
+                        InputChip(
+                            selected = true,
+                            onClick = { catFilter = emptySet() },
+                            label = { Text(if (catFilter.size == 1) "1 Kategorie" else "${catFilter.size} Kategorien") },
+                            trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "Kategorie-Filter aufheben", modifier = Modifier.size(18.dp)) },
+                        )
+                    }
                 }
             }
 
