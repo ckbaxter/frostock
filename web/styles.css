@@ -100,10 +100,11 @@ button { cursor: pointer; }
 .chip {
   flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
   background: #fff; font-size: 14px; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.2;
 }
 .chips.wrap { flex-wrap: wrap; overflow-x: visible; }
 .chip[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
-.chip .n { font-weight: 700; margin-left: 4px; }
+.chip .n { font-weight: 700; margin-left: -2px; }
 .chip.soon .n { color: var(--soon); }
 .chip.expired .n { color: var(--expired); }
 .chip[aria-pressed="true"] .n { color: #fff; }
@@ -212,6 +213,18 @@ label.field > span { display: block; font-size: 14px; color: var(--muted); margi
 .comp-head .dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; }
 h2.grp { font-size: 17px; margin: 18px 2px 8px; display: flex; align-items: baseline; gap: 10px; }
 h2.grp:first-child { margin-top: 4px; }
+/* Gesamt nach Gefrierschrank: jeder Gefrierschrank ist ein eigener Abschnitt mit farbigem Kopf, der beim Scrollen oben stehen bleibt */
+.fz { margin-top: 22px; }
+.fz:first-of-type { margin-top: 4px; }
+.fz-head {
+  position: sticky; top: var(--topbar-h, 0px); z-index: 4;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 14px;
+  background: var(--blue); color: #fff; border-radius: 12px; font-size: 17px;
+  box-shadow: 0 -10px 0 var(--bg), 0 2px 8px rgba(14,79,139,.25);
+}
+.fz-head .nm { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fz-head .sub { font-size: 13px; font-weight: 600; opacity: .85; white-space: nowrap; }
+.fz-head .pos { font-size: 12px; font-weight: 700; background: rgba(255,255,255,.2); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 
 @media (min-width: 700px) { .dlg { width: min(820px, calc(100vw - 48px)); } }
 .dlg .chips { flex-wrap: wrap; overflow-x: visible; }
