@@ -119,4 +119,7 @@ data class CodeResponse(val code: String, val expiresAt: String)
 data class PairResponse(val token: String, val deviceId: String)
 
 @Serializable
+data class HealthResponse(val status: String = "", val version: String = "")
+
+@Serializable
 data class ErrorBody(val error: String = "", val message: String = "")
