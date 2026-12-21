@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.2.7] - 2026-12-21
+
 - Bestand, „Gesamt“ nach Gefrierschrank: Jeder Gefrierschrank hat einen eigenen farbigen Kopf mit Name, Artikelzahl und Position (z. B. „2 / 3“), der beim Scrollen oben stehen bleibt. Die Fächer heißen darunter nur noch „Fach 1“, „Fach 2“ usw.
 
 ## [1.2.5] - 2026-12-21
