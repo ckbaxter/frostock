@@ -1,10 +1,14 @@
 package de.ckbaxter.frostock.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,8 +68,11 @@ private const val ALL_FREEZERS = "all"
 /** Ein Block der Liste: ein Fach (mit Plus) oder, in der Gesamtansicht nach Kategorie, eine Kategorie. */
 private data class Group(val key: String, val title: String, val color: String?, val articles: List<Article>, val compartmentId: String?)
 
+/** Abschnitt der Liste. In der Gesamtansicht nach Gefrierschrank je Gefrierschrank einer mit eigenem Kopf, sonst ein einziger ohne Kopf. */
+private data class Section(val key: String, val title: String?, val total: Int, val position: Int, val of: Int, val groups: List<Group>)
+
 /** Bestand: Tab „Gesamt“ (alle Gefrierschränke) und je ein Tab pro Gefrierschrank, nach Fächern gegliedert, mit Filtern und Suche. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun BestandScreen(state: State, notify: (String) -> Unit) {
     val c = LocalContainer.current
@@ -136,9 +143,19 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
         compartments.sortedWith(compareBy({ freezerOrder[it.freezerId] ?: 0 }, { it.number })).mapNotNull { comp ->
             val list = visible.filter { it.compartmentId == comp.id }.sortedWith(compareBy<Article>({ it.frozenOn }, { it.name }))
             if (list.isEmpty() && filterActive) return@mapNotNull null
-            val name = if (all) "${freezerName[comp.freezerId] ?: "?"} · Fach ${comp.number}" else "Fach ${comp.number}"
-            Group(comp.id, name + (comp.label?.let { " · $it" } ?: ""), null, list, comp.id)
+            Group(comp.id, "Fach ${comp.number}" + (comp.label?.let { " · $it" } ?: ""), null, list, comp.id)
         }
+    }
+
+    val sections: List<Section> = if (all && !byCategory) {
+        freezers.mapIndexedNotNull { i, f ->
+            val own = groups.filter { g -> compartmentById[g.compartmentId]?.freezerId == f.id }
+            if (own.isEmpty()) return@mapIndexedNotNull null
+            val total = visible.count { a -> compartmentById[a.compartmentId]?.freezerId == f.id }
+            Section(f.id, f.name, total, i + 1, freezers.size, own)
+        }
+    } else {
+        listOf(Section("single", null, 0, 0, 0, groups))
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -207,56 +224,62 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp, 8.dp, 12.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(groups, key = { it.key }) { g ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            g.color?.let { Box(Modifier.padding(start = 6.dp, end = 8.dp).dot(colorOf(it))) }
-                            Text(
-                                g.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = if (g.color == null) 6.dp else 0.dp),
-                            )
-                            Text(
-                                "${g.articles.size}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(50))
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
-                            Spacer(Modifier.weight(1f))
-                            g.compartmentId?.let { compId ->
-                                IconButton(onClick = { formCompartmentId = compId; showForm = true }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Artikel in ${g.title} hinzufügen")
+                sections.forEachIndexed { si, sec ->
+                    if (sec.title != null) {
+                        if (si > 0) item(key = "gap-${sec.key}") { Spacer(Modifier.height(10.dp)) }
+                        stickyHeader(key = "fz-${sec.key}") { FreezerHeader(sec) }
+                    }
+                    items(sec.groups, key = { it.key }) { g ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                g.color?.let { Box(Modifier.padding(start = 6.dp, end = 8.dp).dot(colorOf(it))) }
+                                Text(
+                                    g.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = if (g.color == null) 6.dp else 0.dp),
+                                )
+                                Text(
+                                    "${g.articles.size}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(50))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                                Spacer(Modifier.weight(1f))
+                                g.compartmentId?.let { compId ->
+                                    IconButton(onClick = { formCompartmentId = compId; showForm = true }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Filled.Add, contentDescription = "Artikel in ${g.title} hinzufügen")
+                                    }
                                 }
                             }
-                        }
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            g.articles.forEach { a ->
-                                ArticlePill(a, dense = dense, onClick = { selected = a }, place = if (all && byCategory) placeOf(a) else null)
-                            }
-                        }
-                        if (g.articles.isEmpty()) {
-                            Text(
-                                "Leer",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                            )
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                g.articles.forEach { a ->
+                                    ArticlePill(a, dense = dense, onClick = { selected = a }, place = if (all && byCategory) placeOf(a) else null)
+                                }
+                            }
+                            if (g.articles.isEmpty()) {
+                                Text(
+                                    "Leer",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                     }
                 }
@@ -303,3 +326,51 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     }
 }
 
+
+/** Kopf eines Gefrierschranks in der Gesamtansicht. Bleibt beim Scrollen oben stehen, damit klar ist, in welchem Gefrierschrank man gerade ist. */
+@Composable
+private fun FreezerHeader(sec: Section) {
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(vertical = 4.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .semantics { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "❄ ${sec.title}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "${sec.total} Artikel",
+                style = MaterialTheme.typography.labelLarge,
+                color = onPrimary.copy(alpha = 0.85f),
+            )
+            if (sec.of > 1) {
+                Text(
+                    "${sec.position} / ${sec.of}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = onPrimary,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .background(onPrimary.copy(alpha = 0.2f), RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        }
+    }
+}

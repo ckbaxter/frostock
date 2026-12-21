@@ -300,6 +300,8 @@ function render() {
   renderBottomNav();
   renderTopbar();
   $("#dyn").innerHTML = viewHtml();
+  // Höhe der oberen Leiste merken, damit die Gefrierschrank-Köpfe direkt darunter kleben bleiben
+  document.documentElement.style.setProperty("--topbar-h", `${$("#topbar").offsetHeight}px`);
   document.body.classList.toggle("dicht", localStorage.getItem(KEYS.density) !== "gross");
   document.body.classList.toggle("gross", localStorage.getItem(KEYS.density) === "gross");
 }
@@ -450,14 +452,17 @@ function viewBestand() {
       const rest = articles.filter((a) => !placed.has(a.id)).sort(sortByName);
       if (rest.length) blocks += catBlock("Ohne Kategorie", rest);
     } else {
-      for (const f of freezers) {
+      freezers.forEach((f, i) => {
         const own = compartmentsOf(f.id);
         const shown = own.filter((c) => !filterActive || articles.some((a) => a.compartmentId === c.id));
-        if (!shown.length) continue;
+        if (!shown.length) return;
         const total = articles.filter((a) => own.some((c) => c.id === a.compartmentId)).length;
-        blocks += `<h2 class="grp">${esc(f.name)}<span class="muted">${total} Artikel</span></h2>`;
-        blocks += shown.map((c) => compBlock(c, articles.filter((a) => a.compartmentId === c.id).sort(byDate))).join("");
-      }
+        blocks += `<section class="fz" aria-label="${esc(f.name)}">
+          <h2 class="fz-head"><span class="nm">❄ ${esc(f.name)}</span><span class="sub">${total} Artikel</span>
+            ${freezers.length > 1 ? `<span class="pos">${i + 1} / ${freezers.length}</span>` : ""}</h2>
+          ${shown.map((c) => compBlock(c, articles.filter((a) => a.compartmentId === c.id).sort(byDate))).join("")}
+        </section>`;
+      });
     }
   } else {
     blocks = compartmentsOf(ui.freezerId).filter((c) => !filterActive || articles.some((a) => a.compartmentId === c.id))
@@ -616,6 +621,11 @@ function closeDialog() {
 
 /* Der Dialog kann auch ohne closeDialog() zugehen (Esc, Zurück-Geste am Tablet). Dann den Artikelbezug ebenfalls lösen.
    Das close-Ereignis kommt asynchron: Wurde der Dialog inzwischen neu geöffnet, bleibt dessen Zustand unberührt. */
+window.addEventListener("resize", () => {
+  const bar = $("#topbar");
+  if (bar) document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+});
+
 document.addEventListener("DOMContentLoaded", () => {
   $("#dlg").addEventListener("close", () => {
     const dlg = $("#dlg");
@@ -748,7 +758,7 @@ function articleDetailHtml(a) {
       ${orderedFreezers().map((f) => `
         <div style="margin-top:8px"><span class="muted" style="font-size:13px">${esc(f.name)}</span>
           <div class="chips wrap" style="padding:4px 0 0">${compartmentsOf(f.id).map((c) => c.id === a.compartmentId
-            ? `<span class="chip" aria-pressed="true" style="cursor:default;display:inline-flex;align-items:center">Fach ${c.number}${c.label ? " · " + esc(c.label) : ""} (hier)</span>`
+            ? `<span class="chip" aria-pressed="true" style="cursor:default">Fach ${c.number}${c.label ? " · " + esc(c.label) : ""} (hier)</span>`
             : `<button type="button" class="chip" data-move="${a.id}|${c.id}">Fach ${c.number}${c.label ? " · " + esc(c.label) : ""}</button>`).join("")
           || '<span class="muted">Keine Fächer</span>'}</div>
         </div>`).join("")}
@@ -1003,6 +1013,8 @@ document.addEventListener("input", (event) => {
   if (event.target.id === "q") {
     ui.q = event.target.value;
     $("#dyn").innerHTML = viewHtml();
+  // Höhe der oberen Leiste merken, damit die Gefrierschrank-Köpfe direkt darunter kleben bleiben
+  document.documentElement.style.setProperty("--topbar-h", `${$("#topbar").offsetHeight}px`);
   }
 });
 

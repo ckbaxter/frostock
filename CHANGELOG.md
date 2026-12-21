@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Weboberfläche: Kategorien im Artikeldetail (und andere nicht anklickbare Chips) stehen jetzt mittig im Chip statt oben.
+- Weboberfläche: In „Gesamt“ nach Gefrierschrank hat jeder Gefrierschrank einen blauen Kopf mit Name, Artikelzahl und Position (z. B. „2 / 3“). Der Kopf bleibt beim Scrollen oben stehen, so ist klar, in welchem Gefrierschrank man gerade ist.
+
 ## [1.2.6] - 2026-12-21
 
 - `docker-compose.yml`: Der Container heißt jetzt fest `frostock` statt `frostock-frostock-1` (`container_name`).
