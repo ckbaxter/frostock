@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-21
+
 - Detailblatt: Packungen und Portionen lassen sich neben −1/+1 auch direkt als Zahl eingeben. Übernommen wird mit „Fertig“ auf der Tastatur oder beim Verlassen des Feldes.
 - Mehr: Unter „Version“ stehen die Version der App und die des Servers.
 
