@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +20,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,6 +28,7 @@ import de.ckbaxter.frostock.Container
 import de.ckbaxter.frostock.data.ApiException
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.domain.Status
+import de.ckbaxter.frostock.domain.textColorFor
 
 /** Zugriff auf Container (Api, Store, Einstellungen) aus jeder Composable. */
 val LocalContainer = staticCompositionLocalOf<Container> { error("Container fehlt") }
@@ -95,6 +101,41 @@ fun StatusTag(a: Article, fg: Color) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Kategorie als Pille in ihrer Farbe, Schrift schwarz oder weiß je nach Kontrast. */
+@Composable
+fun CategoryPill(name: String, hex: String) {
+    val fg = textColorOf(runCatching { textColorFor(hex) }.getOrDefault("#FFFFFF"))
+    Text(
+        name,
+        color = fg,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .background(colorOf(hex), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    )
+}
+
+/** Status im Detailblatt: Symbol, Text und Farbe (grün, gelb, rot), im dunklen Design aufgehellt. */
+@Composable
+fun StatusLine(a: Article) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val (icon, color) = when (a.status) {
+        "expired" -> Icons.Filled.Warning to if (dark) Color(0xFFF87171) else Color(0xFFB91C1C)
+        "soon" -> Icons.Filled.Warning to if (dark) Color(0xFFFBBF24) else Color(0xFFB45309)
+        else -> Icons.Filled.CheckCircle to if (dark) Color(0xFF81C784) else Color(0xFF2E7D32)
+    }
+    val detail = when (a.status) {
+        "soon" -> if (a.daysLeft == 1) " (noch 1 Tag)" else " (noch ${a.daysLeft} Tage)"
+        "expired" -> if (a.daysLeft == -1) " (seit 1 Tag)" else " (seit ${-a.daysLeft} Tagen)"
+        else -> ""
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+        Text(statusLabel(a.status) + detail, color = color, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 

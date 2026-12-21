@@ -1,5 +1,6 @@
 package de.ckbaxter.frostock.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -45,7 +47,8 @@ import de.ckbaxter.frostock.domain.germanDateTime
 import kotlinx.coroutines.launch
 
 /**
- * Detailblatt eines Artikels: Packungen und Portionen mit −1/+1, Gewicht von Hand,
+ * Detailblatt eines Artikels: Kategorien als farbige Pillen, Status mit Symbol und Farbe,
+ * Notiz (falls vorhanden), Packungen und Portionen mit −1/+1, Gewicht von Hand,
  * umbuchen, Verlauf, bearbeiten, löschen.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -86,7 +89,10 @@ fun ArticleSheet(
 
     val compartment = state.compartments.firstOrNull { it.id == a.compartmentId }
     val freezer = compartment?.let { cmp -> state.freezers.firstOrNull { it.id == cmp.freezerId } }
-    val categoryNames = a.categoryIds.mapNotNull { id -> state.categories.firstOrNull { it.id == id }?.name }
+    // Hauptkategorien vor Unterkategorien, jeweils in der gewohnten Reihenfolge
+    val categories = a.categoryIds
+        .mapNotNull { id -> state.categories.firstOrNull { it.id == id && it.deletedAt == null } }
+        .sortedWith(compareBy({ it.parentId != null }, { it.sortOrder }, { it.name }))
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -98,6 +104,11 @@ fun ArticleSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(a.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            if (categories.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    categories.forEach { CategoryPill(it.name, it.color) }
+                }
+            }
             Text(
                 listOfNotNull(freezer?.name, compartment?.let { "Fach ${it.number}" + (it.label?.let { l -> " · $l" } ?: "") })
                     .joinToString(" · "),
@@ -107,13 +118,19 @@ fun ArticleSheet(
                 "Eingefroren ${germanDate(a.frozenOn)} · Haltbar bis ${germanDate(a.bestBefore)}",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(
-                statusLabel(a.status) + if (a.status == "soon") " (noch ${a.daysLeft} Tage)" else "",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (categoryNames.isNotEmpty()) {
-                Text(categoryNames.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+            StatusLine(a)
+            a.note?.trim()?.takeIf { it.isNotEmpty() }?.let { note ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Notiz", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
             }
 
             Stepper(
