@@ -121,6 +121,15 @@ def test_textfarbe_auf_grau_ist_weiss():
     assert colors.text_color_for("#F9A95A") == "#000000"
 
 
+def test_textfarbe_auf_gemuese_gruen_ist_weiss(client, seeded):
+    assert colors.text_color_for("#3D8B40") == "#FFFFFF"
+    assert colors.text_color_for("#1B5E20") == "#FFFFFF"
+    assert seeded["erbsen"]["textColor"] == "#FFFFFF"
+    # Hellere Farben bleiben bei schwarzer Schrift.
+    assert colors.text_color_for("#2196F3") == "#000000"
+    assert colors.text_color_for("#FF00FF") == "#000000"
+
+
 def test_status_bald_und_abgelaufen(client, seeded):
     comp = seeded["comp1"]["id"]
     bald = client.post("/api/v1/articles", json={

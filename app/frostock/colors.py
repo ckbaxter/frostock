@@ -1,11 +1,13 @@
 """Textfarbe auf einer Kategoriefarbe: Der Server wählt Weiß oder Schwarz nach WCAG-Kontrast.
 
 Graue Töne (kaum Farbanteil) bis mittlerer Helligkeit bekommen immer Weiß, auch wenn Schwarz rechnerisch
-knapp mehr Kontrast hätte. Das gilt für Clients und Server gleich.
+knapp mehr Kontrast hätte. Kräftige mittlere Farben (z. B. das Grün von „Gemüse“) bekommen ebenfalls Weiß,
+sobald Weiß mindestens 4:1 Kontrast hat. Das gilt für Clients und Server gleich.
 """
 
 GRAU_MAX_FARBABSTAND = 32
 GRAU_MAX_HELLIGKEIT = 0.35
+WEISS_MIN_KONTRAST = 4.0
 
 
 def _channel(value: int) -> float:
@@ -30,5 +32,7 @@ def text_color_for(background: str) -> str:
     if _is_grey(background) and lum <= GRAU_MAX_HELLIGKEIT:
         return "#FFFFFF"
     contrast_white = 1.05 / (lum + 0.05)
+    if contrast_white >= WEISS_MIN_KONTRAST:
+        return "#FFFFFF"
     contrast_black = (lum + 0.05) / 0.05
     return "#FFFFFF" if contrast_white >= contrast_black else "#000000"

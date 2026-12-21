@@ -42,6 +42,8 @@ class LogicTest {
         assertEquals("#FFFFFF", textColorFor("#888888"))
         assertEquals("#FFFFFF", textColorFor("#6B7280"))
         assertEquals("#000000", textColorFor("#CCCCCC"))
+        assertEquals("#FFFFFF", textColorFor("#3D8B40"))
+        assertEquals("#000000", textColorFor("#2196F3"))
     }
 
     @Test
