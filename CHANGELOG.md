@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.6] - 2026-12-21
+
 - `docker-compose.yml`: Der Container heißt jetzt fest `frostock` statt `frostock-frostock-1` (`container_name`).
 
 ## [1.2.5] - 2026-12-21
