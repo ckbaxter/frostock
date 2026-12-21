@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.2.9] - 2026-12-21
+
 - Bestand: Am Ende der Liste steht, wann zuletzt erfolgreich aktualisiert wurde (z. B. „Aktualisiert: vor 2 Min.“). Klappt das Aktualisieren nicht, erscheint oben ein roter Hinweis mit dem Stand der Daten.
 - Bestand: Herunterziehen meldet jetzt auch den Erfolg („Aktualisiert ✓“), nicht nur Fehler.
 - Mehr → Gerät: Server-Adresse, Zeitpunkt der letzten Aktualisierung, ein letzter Fehler und ein Knopf „Jetzt aktualisieren“.
