@@ -50,6 +50,31 @@ class Prefs(context: Context) {
         return freezers.sortedBy { rank[id(it)] ?: Int.MAX_VALUE }
     }
 
+    /** Beim Start einmal am Tag auf GitHub nach einer neuen App-Version suchen. */
+    var autoUpdateCheck: Boolean
+        get() = sp.getBoolean(KEY_UPDATE_AUTO, true)
+        set(value) = sp.edit().putBoolean(KEY_UPDATE_AUTO, value).apply()
+
+    /** Zeitpunkt der letzten erfolgreichen Update-Prüfung (Millisekunden). */
+    var lastUpdateCheck: Long
+        get() = sp.getLong(KEY_UPDATE_CHECKED, 0L)
+        set(value) = sp.edit().putLong(KEY_UPDATE_CHECKED, value).apply()
+
+    /** Bei der letzten Prüfung gefundene neuere Version (null = keine). */
+    var lastFoundVersion: String?
+        get() = sp.getString(KEY_UPDATE_FOUND, null)
+        set(value) = sp.edit().putString(KEY_UPDATE_FOUND, value).apply()
+
+    /** Version, für die „Überspringen“ gewählt wurde. */
+    var skippedUpdateVersion: String?
+        get() = sp.getString(KEY_UPDATE_SKIPPED, null)
+        set(value) = sp.edit().putString(KEY_UPDATE_SKIPPED, value).apply()
+
+    /** Wann der Update-Hinweis zuletzt mit „Später“ weggeklickt wurde. */
+    var lastUpdatePrompt: Long
+        get() = sp.getLong(KEY_UPDATE_PROMPT, 0L)
+        set(value) = sp.edit().putLong(KEY_UPDATE_PROMPT, value).apply()
+
     fun forget() {
         sp.edit().remove(KEY_TOKEN).apply()
     }
@@ -61,5 +86,10 @@ class Prefs(context: Context) {
         const val KEY_DENSITY = "density"
         const val KEY_THEME = "theme"
         const val KEY_ORDER = "freezer_order"
+        const val KEY_UPDATE_AUTO = "update_auto"
+        const val KEY_UPDATE_CHECKED = "update_checked"
+        const val KEY_UPDATE_FOUND = "update_found"
+        const val KEY_UPDATE_SKIPPED = "update_skipped"
+        const val KEY_UPDATE_PROMPT = "update_prompt"
     }
 }

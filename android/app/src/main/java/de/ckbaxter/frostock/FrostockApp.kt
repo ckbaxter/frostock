@@ -5,6 +5,7 @@ import de.ckbaxter.frostock.data.Api
 import de.ckbaxter.frostock.data.Prefs
 import de.ckbaxter.frostock.data.Store
 import de.ckbaxter.frostock.data.SyncEngine
+import de.ckbaxter.frostock.data.Updater
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -38,4 +39,7 @@ class Container(app: Application) {
     val api = Api(prefs, client)
     val store = Store(api)
     val sync = SyncEngine(api, store, streamClient)
+
+    /** Update-Prüfung über die GitHub-Releases (unabhängig vom eigenen Server). */
+    val updater = Updater(app, prefs, client)
 }
