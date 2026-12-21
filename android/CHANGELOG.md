@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
 - Updates: Die App sucht einmal am Tag beim Start in den GitHub-Releases nach einer neuen Version und bietet sie mit den Release-Notizen an („Installieren“, „Später“, „Überspringen“). Unter Mehr → Updates lässt sich auch von Hand suchen und die tägliche Prüfung abschalten.
 - Updates: Die APK wird vor der Installation per SHA-256, Paketname, Versionsnummer und Signatur geprüft und dann über den Paket-Installer von Android eingespielt. Beim ersten Mal muss „Unbekannte Apps installieren“ für Frostock erlaubt werden.
 - „Mehr“ hat einen Punkt am Symbol, wenn ein Update bereitsteht.
