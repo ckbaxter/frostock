@@ -172,6 +172,12 @@ class Store(private val api: Api) {
         return api.json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Movement.serializer()), text)
     }
 
+    /** Version des Servers aus GET /health (braucht keine Anmeldung). */
+    suspend fun serverVersion(): String {
+        val text = api.get("/health")
+        return api.json.decodeFromString(HealthResponse.serializer(), text).version
+    }
+
     // --- Gefrierschränke und Fächer ---
 
     suspend fun createFreezer(name: String) = write {

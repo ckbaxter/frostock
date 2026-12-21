@@ -23,6 +23,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
@@ -38,7 +40,7 @@ import de.ckbaxter.frostock.data.Freezer
 import de.ckbaxter.frostock.data.State
 import kotlinx.coroutines.launch
 
-/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Abmelden. */
+/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Abmelden, Version. */
 @Composable
 fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     val c = LocalContainer.current
@@ -55,6 +57,20 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     var deletingFreezer by remember { mutableStateOf<Freezer?>(null) }
     var deletingCompartment by remember { mutableStateOf<Compartment?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val appVersion = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: "unbekannt"
+    }
+    /** null = wird noch abgefragt. */
+    var serverVersion by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        serverVersion = try {
+            c.store.serverVersion().ifBlank { "unbekannt" }
+        } catch (e: Exception) {
+            "nicht erreichbar"
+        }
+    }
 
     fun act(done: String? = null, block: suspend () -> Unit) {
         scope.launch {
@@ -183,6 +199,12 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
         SectionTitle("Gerät")
         Text("Dieses Gerät ist mit dem Server gekoppelt.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
+
+        SectionTitle("Version")
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            VersionRow("App", appVersion)
+            VersionRow("Server", serverVersion ?: "wird abgefragt …")
+        }
     }
 
     renaming?.let { f ->
@@ -236,5 +258,13 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
             onConfirm = { confirmLogout = false; onLogout() },
             onDismiss = { confirmLogout = false },
         )
+    }
+}
+
+@Composable
+private fun VersionRow(label: String, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
