@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Abmelden: Das Gerät wird jetzt auch am Server abgemeldet, nicht nur in der App. Bestätigt der Server das nicht, weist die App darauf hin. Dafür braucht es die nächste Server-Version nach 1.2.7.
+- Beim Wechsel auf ein neues Handy wird die Anmeldung nicht mehr mit übertragen. Das neue Handy wird neu gekoppelt.
+- Kopplung: Die Server-Adresse muss mit `https://` beginnen.
+
 ## [1.4.1] - 2026-12-21
 
 - Updates: Die App installiert nicht mehr selbst. „Herunterladen“ öffnet die APK im Browser, installiert wird danach über den Paket-Installer von Android. Damit braucht Frostock die Berechtigung „Apps installieren“ nicht mehr, wegen der Play Protect die App als gefährlich eingestuft hatte.

@@ -1,7 +1,8 @@
 name: Docker-Image bauen
 
 # Baut das Server-Image (Server und Weboberfläche) und veröffentlicht es in der GitHub Container Registry
-# (ghcr.io/<owner>/frostock). Ein Git-Tag vX.Y.Z legt danach das GitHub-Release an.
+# (ghcr.io/<owner>/frostock). Ein Git-Tag vX.Y.Z legt danach das GitHub-Release an. Das Image entsteht nur, wenn
+# Tests und Starttest grün sind. Gemergte Dependabot-Updates veröffentlicht dependency-release.yml.
 #
 #   Push auf main (app/, web/, Dockerfile, VERSION)  ->  Tags: latest, sha-<kurz>
 #   Git-Tag vX.Y.Z                                   ->  Tags: X.Y.Z, X.Y, latest; danach ein GitHub-Release
@@ -19,6 +20,7 @@ on:
       - "web/**"
       - "Dockerfile"
       - "VERSION"
+      - "scripts/smoke_test.sh"
       - ".github/workflows/docker-image.yml"
   pull_request:
     paths:
@@ -26,6 +28,7 @@ on:
       - "web/**"
       - "Dockerfile"
       - "VERSION"
+      - "scripts/smoke_test.sh"
       - ".github/workflows/docker-image.yml"
   workflow_dispatch:
 
@@ -37,8 +40,36 @@ concurrency:
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/frostock
 
+permissions:
+  contents: read
+
 jobs:
+  # Tests und Starttest mit denselben Einschränkungen wie in docker-compose.yml. Erst danach wird veröffentlicht.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python einrichten
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
+
+      - name: Tests ausführen
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest
+
+      - name: Image bauen und Starttest
+        run: |
+          docker build --pull --build-arg VERSION="$(cat VERSION)" -t frostock:test .
+          scripts/smoke_test.sh frostock:test
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,7 +77,9 @@ jobs:
 
     steps:
       - name: Repo auschecken
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Version bestimmen
         id: ver
@@ -59,11 +92,11 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Buildx einrichten
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Bei ghcr.io anmelden
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -71,7 +104,7 @@ jobs:
 
       - name: Image-Tags festlegen
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
           tags: |
@@ -85,7 +118,7 @@ jobs:
             org.opencontainers.image.licenses=MIT
 
       - name: Image bauen und veröffentlichen
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64
@@ -107,7 +140,9 @@ jobs:
 
     steps:
       - name: Repo auschecken
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Release-Notes aus CHANGELOG.md lesen
         run: |

@@ -18,6 +18,7 @@ Diese Beschreibung gilt für Server (`app/`), Weboberfläche (`web/`) und Androi
 | `not_found` | 404 | Datensatz existiert nicht |
 | `validation_error` | 422 | Eingabe ungültig (Feld steht in `fields`) |
 | `version_conflict` | 409 | Datensatz wurde inzwischen geändert; `current` enthält den aktuellen Stand |
+| `too_large` | 413 | Anfrage größer als 64 KB (Import: 32 MB) |
 | `in_use` | 409 | Löschen nicht möglich, weil noch Artikel, Fächer oder Unterkategorien daran hängen |
 | `code_invalid` | 400 | Kopplungscode falsch, verbraucht oder abgelaufen |
 
@@ -59,9 +60,9 @@ Abgeleitete Felder (nur in Antworten, nicht gespeichert):
 | POST | `/devices/codes` | Neuen Kopplungscode erzeugen (mit Token). Antwort `{"code": "123456", "expiresAt": "…"}`, gültig 5 Minuten, einmal verwendbar |
 | POST | `/devices/pair` | Gerät koppeln (ohne Token). Body `{"code": "123456", "name": "iPad"}`. Antwort `{"token": "…", "deviceId": "…"}`. Der Token wird nur hier einmal ausgegeben |
 | GET | `/devices` | Gekoppelte Geräte |
-| DELETE | `/devices/{id}` | Gerät abmelden (Token wird ungültig) |
+| DELETE | `/devices/{id}` | Gerät abmelden (Token wird ungültig). `me` steht für das anfragende Gerät |
 
-Beim ersten Start ohne gekoppeltes Gerät schreibt der Server einen Kopplungscode ins Log. Später erzeugt `docker compose exec -w /srv/app frostock python -m frostock.cli new-code` einen neuen Code, ohne den Container neu zu starten. Der Code ist 5 Minuten gültig. Ohne `-w /srv/app` findet Python das Paket `frostock` nicht. Nach 5 Fehlversuchen wird der Code ungültig.
+Beim ersten Start ohne gekoppeltes Gerät schreibt der Server einen Kopplungscode ins Log. Später erzeugt `docker exec frostock python -m frostock.cli new-code` einen neuen Code, ohne den Container neu zu starten (bis Server 1.2.7 mit `-w /srv/app` vor `frostock`). Der Code ist 5 Minuten gültig. Nach 5 Fehlversuchen wird der Code ungültig.
 
 ### Bestand
 
@@ -122,6 +123,7 @@ Die Ansichtsdichte (dicht/großzügig) ist eine Einstellung des jeweiligen Gerä
 ## Synchronisation
 
 - `GET /sync?since=<cursor>` liefert alle Datensätze mit `seq > cursor`, auch Tombstones. Antwort: `{"cursor": 1234, "epoch": "a1b2…", "freezers": [...], "compartments": [...], "categories": [...], "articles": [...], "shoppingItems": [...], "settings": {...}, "movements": [...]}`. Beim ersten Abruf `since=0`.
+- `status`, `daysLeft` und `color` leitet der Server ab. Ändert sich ihre Grundlage (neuer Tag, `soonDays`, Kategorie), bekommen die betroffenen Artikel eine neue `seq` und kommen mit dem nächsten Abruf. Ihre `version` bleibt gleich.
 - Der Client speichert `cursor` und `epoch` und schickt den Cursor beim nächsten Abruf mit.
 - Ändert sich die `epoch` (etwa nach einem Import), verwirft der Client seinen gesamten lokalen Stand und holt mit `since=0` neu ab. Denn ein Import entfernt Datensätze, ohne Tombstones zu hinterlassen.
 - `GET /events` ist ein Server-Sent-Events-Strom mit dem Ereignis `changed` (Daten: `{"cursor": 1234}`) bei jeder Änderung. Der Client ruft daraufhin `/sync` ab. Bricht die Verbindung ab, verbindet er sich neu und holt `/sync` nach. Ein Polling-Fallback alle 60 Sekunden ist erlaubt.
@@ -132,6 +134,7 @@ Die Ansichtsdichte (dicht/großzügig) ist eine Einstellung des jeweiligen Gerä
 
 - `GET /export` liefert eine JSON-Datei: `{"format": "frostock", "formatVersion": 1, "exportedAt": "…", "freezers": [...], "compartments": [...], "categories": [...], "articles": [...], "shoppingItems": [...], "movements": [...], "settings": {...}}`. Ohne Tombstones.
 - `POST /import` ersetzt den gesamten Datenbestand. Body: die Exportdatei plus `"confirm": "ERSETZEN"`. Ohne dieses Feld bleibt die Anfrage ohne Wirkung und antwortet mit `422`. Vor dem Import legt der Server automatisch eine Kopie der aktuellen Datenbank ab.
+- Die Datei wird vor dem Ersetzen vollständig geprüft. Bei einem Fehler antwortet der Server mit `422`, nennt die Stelle in `message` und `fields` und ändert nichts. `id` darf aus Buchstaben, Ziffern, `-` und `_` bestehen (höchstens 64 Zeichen), abgeleitete und unbekannte Felder werden ignoriert.
 - Die Version des Formats steht in `formatVersion`. Der Server lehnt unbekannte Versionen ab.
 
 ## Beispiele

@@ -9,7 +9,7 @@ import mimetypes
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from . import __version__, auth, config, service
 from .db import Database
 from .errors import ApiError
+from .middleware import BodyLimit, SecurityHeaders
 from .schemas import (
     AdjustIn, ArticleIn, ArticlePatch, CategoryIn, CategoryPatch, CompartmentIn, CompartmentPatch, FreezerIn,
     FreezerPatch, MoveIn, PairIn, SettingsPatch, ShoppingIn, ShoppingPatch,
@@ -45,11 +46,12 @@ def get_db(request: Request) -> Database:
 
 
 def get_device(request: Request, db: Database = Depends(get_db)) -> dict:
-    header = request.headers.get("authorization", "")
-    token = header[7:].strip() if header.lower().startswith("bearer ") else None
-    device = auth.authenticate(db, token)
-    auth.touch_device(db, device["id"])
+    device = auth.authenticate(db, auth.bearer_token(request.headers.get("authorization")))
+    auth.touch_device(db, device)
     return device
+
+
+VersionQuery = Annotated[int, Query(ge=1, le=2**31 - 1)]
 
 
 # ---------- Gesundheit und Kopplung ----------
@@ -75,8 +77,9 @@ def devices(db: Database = Depends(get_db), _: dict = Depends(get_device)) -> li
 
 
 @api.delete("/devices/{device_id}", status_code=204)
-def revoke(device_id: str, db: Database = Depends(get_db), _: dict = Depends(get_device)) -> None:
-    auth.revoke_device(db, device_id)
+def revoke(device_id: str, db: Database = Depends(get_db), device: dict = Depends(get_device)) -> None:
+    """„me“ steht für das anfragende Gerät, das seine eigene ID nicht kennen muss."""
+    auth.revoke_device(db, device["id"] if device_id == "me" else device_id)
 
 
 # ---------- Gefrierschränke und Fächer ----------
@@ -98,7 +101,7 @@ def patch_freezer(freezer_id: str, body: FreezerPatch, db: Database = Depends(ge
 
 
 @api.delete("/freezers/{freezer_id}", status_code=204)
-def remove_freezer(freezer_id: str, version: int = Query(...), db: Database = Depends(get_db),
+def remove_freezer(freezer_id: str, version: VersionQuery, db: Database = Depends(get_db),
                    _: dict = Depends(get_device)) -> None:
     service.delete_freezer(db, freezer_id, version)
 
@@ -121,7 +124,7 @@ def patch_compartment(comp_id: str, body: CompartmentPatch, db: Database = Depen
 
 
 @api.delete("/compartments/{comp_id}", status_code=204)
-def remove_compartment(comp_id: str, version: int = Query(...), db: Database = Depends(get_db),
+def remove_compartment(comp_id: str, version: VersionQuery, db: Database = Depends(get_db),
                        _: dict = Depends(get_device)) -> None:
     service.delete_compartment(db, comp_id, version)
 
@@ -146,7 +149,7 @@ def patch_category(cat_id: str, body: CategoryPatch, db: Database = Depends(get_
 
 
 @api.delete("/categories/{cat_id}", status_code=204)
-def remove_category(cat_id: str, version: int = Query(...), db: Database = Depends(get_db),
+def remove_category(cat_id: str, version: VersionQuery, db: Database = Depends(get_db),
                     _: dict = Depends(get_device)) -> None:
     service.delete_category(db, cat_id, version)
 
@@ -187,7 +190,7 @@ def patch_article(article_id: str, body: ArticlePatch, db: Database = Depends(ge
 
 
 @api.delete("/articles/{article_id}", status_code=204)
-def remove_article(article_id: str, version: int = Query(...), db: Database = Depends(get_db),
+def remove_article(article_id: str, version: VersionQuery, db: Database = Depends(get_db),
                    device: dict = Depends(get_device)) -> None:
     service.delete_article(db, article_id, version, device["name"])
 
@@ -227,7 +230,7 @@ def patch_shopping(item_id: str, body: ShoppingPatch, db: Database = Depends(get
 
 
 @api.delete("/shopping/{item_id}", status_code=204)
-def remove_shopping(item_id: str, version: int = Query(...), db: Database = Depends(get_db),
+def remove_shopping(item_id: str, version: VersionQuery, db: Database = Depends(get_db),
                     _: dict = Depends(get_device)) -> None:
     service.delete_shopping(db, item_id, version)
 
@@ -245,16 +248,20 @@ def patch_settings(body: SettingsPatch, db: Database = Depends(get_db), _: dict 
 # ---------- Sync, Ereignisse, Export und Import ----------
 
 @api.get("/sync")
-def sync(since: int = Query(0, ge=0), db: Database = Depends(get_db), _: dict = Depends(get_device)) -> dict:
+def sync(since: int = Query(0, ge=0, le=2**63 - 1), db: Database = Depends(get_db), _: dict = Depends(get_device)) -> dict:
     return service.sync_since(db, since)
 
 
 @api.get("/events")
-async def events(request: Request, db: Database = Depends(get_db), _: dict = Depends(get_device)) -> StreamingResponse:
+async def events(request: Request, db: Database = Depends(get_db),
+                 device: dict = Depends(get_device)) -> StreamingResponse:
     async def stream():
         last = None
         ticks = 0
         while not await request.is_disconnected():
+            # Ein inzwischen abgemeldetes Gerät bekommt keine weiteren Ereignisse
+            if not await run_in_threadpool(auth.is_active, db, device["id"]):
+                return
             seq = await run_in_threadpool(db.current_seq)
             if seq != last:
                 last = seq
@@ -319,10 +326,13 @@ def create_app(data_dir: Path | None = None, web_dir: Path | None = None) -> Fas
 
     @app.exception_handler(sqlite3.IntegrityError)
     async def integrity_error(_: Request, exc: sqlite3.IntegrityError) -> JSONResponse:
-        return JSONResponse({"error": "validation_error", "message": "Eingabe passt nicht zur Datenbank.",
-                             "detail": str(exc)}, status_code=422)
+        log.warning("Eingabe passt nicht zur Datenbank: %s", exc)
+        return JSONResponse({"error": "validation_error", "message": "Eingabe passt nicht zur Datenbank."},
+                            status_code=422)
 
     app.include_router(api)
+    app.add_middleware(BodyLimit, db=db)
+    app.add_middleware(SecurityHeaders)
 
     web = web_dir or config.WEB_DIR
     if web.is_dir():

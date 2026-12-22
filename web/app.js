@@ -815,10 +815,12 @@ function fmtDateTime(iso) {
 }
 
 function movementText(m) {
-  const sign = m.delta > 0 ? "+" : "";
+  const delta = Number(m.delta) || 0;
+  const sign = delta > 0 ? "+" : "";
+  const device = esc(m.device || "Gerät");
   switch (m.kind) {
-    case "create": return `Eingelagert: ${m.delta} Pkg (${m.device || "Gerät"})`;
-    case "adjust": return `${FIELD_LABEL[m.field] || m.field} ${sign}${m.delta} (${m.device || "Gerät"})`;
+    case "create": return `Eingelagert: ${delta} Pkg (${device})`;
+    case "adjust": return `${esc(FIELD_LABEL[m.field] || m.field)} ${sign}${delta} (${device})`;
     case "move": return `Umgebucht von ${esc(compartmentName(m.fromCompartmentId))} nach ${esc(compartmentName(m.toCompartmentId))}`;
     case "delete": return "Entfernt";
     default: return esc(m.kind);
@@ -1185,7 +1187,7 @@ async function importFile(file) {
   }
   if (data.format !== "frostock") { toast("Das ist keine Frostock-Exportdatei."); return; }
   const dlg = openDialog("Import bestätigen", `
-    <p>Der Import ersetzt den gesamten Bestand durch die Datei (${data.articles?.length ?? 0} Artikel, ${data.freezers?.length ?? 0} Gefrierschränke).
+    <p>Der Import ersetzt den gesamten Bestand durch die Datei (${Number(data.articles?.length) || 0} Artikel, ${Number(data.freezers?.length) || 0} Gefrierschränke).
       Vorher legt der Server eine Sicherung an.</p>
     <label class="field"><span>Zur Bestätigung ERSETZEN eingeben</span><input type="text" data-import-confirm autocomplete="off"></label>`,
   `<button class="btn" data-close>Abbrechen</button><button class="btn danger" data-import-go>Importieren</button>`);

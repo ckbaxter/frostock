@@ -52,6 +52,21 @@ class Api(
     suspend fun delete(path: String, query: List<Pair<String, String>> = emptyList()): String =
         send("DELETE", path, query, null, authorized = true)
 
+    /**
+     * Meldet das Gerät mit [token] am Server ab. Adresse und Token kommen vom Aufrufer, weil sie lokal dann schon
+     * gelöscht sein können. True, wenn der Token danach sicher ungültig ist.
+     */
+    suspend fun revoke(base: String, token: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder()
+                .url("$base/devices/me")
+                .header("Authorization", "Bearer $token")
+                .delete()
+                .build()
+            client.newCall(request).execute().use { it.isSuccessful || it.code == 401 }
+        }.getOrDefault(false)
+    }
+
     private suspend fun send(
         method: String,
         path: String,

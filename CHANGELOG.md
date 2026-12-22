@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Fälligkeit bleibt aktuell: „Bald fällig“ und „Abgelaufen“ werden auch in dauerhaft geöffneten Apps nach Mitternacht neu berechnet, ebenso sofort nach dem Ändern der Warnschwelle. Eine geänderte Kategoriefarbe erscheint sofort an den Artikeln.
+- Import: Die Datei wird vollständig geprüft, bevor etwas ersetzt wird. Bei einem Fehler nennt die Meldung die Stelle (z. B. „Artikel Nr. 3, Feld bestBefore“), und der Bestand bleibt unverändert. Bisher konnte ein falsches Datum den Abgleich aller Geräte lahmlegen.
+- Sicherheit: Größenlimit für Anfragen (64 KB, für den Import 32 MB und nur mit Anmeldung), Sicherheits-Header mit Content-Security-Policy, Gerätenamen im Verlauf werden als Text ausgegeben.
+- Geräte: `DELETE /devices/me` meldet das anfragende Gerät ab. Der Ereignisstrom endet, sobald ein Gerät abgemeldet wurde. „Zuletzt aktiv“ ist auf 5 Minuten genau, dafür schreibt nicht mehr jede Anfrage in die Datenbank.
+- `docker-compose.yml`: Der Container läuft schreibgeschützt (außer `/data`), ohne Sonderrechte und mit Speichergrenze. Mit `HOST_BIND` in der `.env` lässt sich der Port auf eine Adresse beschränken. Der Server beendet sich nach höchstens 5 Sekunden, auch bei verbundenen Geräten.
+- Der Befehl für einen neuen Kopplungscode funktioniert jetzt so, wie ihn die Oberfläche anzeigt (ohne `-w /srv/app`).
+- uvicorn 0.38.0 → 0.58.0, Starlette fest auf 1.11.2.
+
 ## [1.2.7] - 2026-12-21
 
 - Weboberfläche: Kategorien im Artikeldetail (und andere nicht anklickbare Chips) stehen jetzt mittig im Chip statt oben.

@@ -57,6 +57,7 @@ fun SetupScreen(onPaired: () -> Unit) {
                 value = server,
                 onValueChange = { server = it.trim() },
                 label = { Text("Server-Adresse") },
+                supportingText = { Text("Mit https:// am Anfang") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -78,7 +79,7 @@ fun SetupScreen(onPaired: () -> Unit) {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Button(
-                enabled = !busy && server.startsWith("http") && code.length == 6,
+                enabled = !busy && server.startsWith("https://") && server.length > "https://".length && code.length == 6,
                 onClick = {
                     busy = true
                     error = null
