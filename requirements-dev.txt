@@ -1,4 +1,4 @@
 # Abhängigkeiten für Entwicklung und Tests (Server)
 -r app/requirements.txt
-pytest==9.1.1
-httpx2==2.13.1
+pytest==9.2.0
+httpx2==2.18.1
