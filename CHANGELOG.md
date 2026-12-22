@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.9] - 2026-12-22
+
+- Technische Komponenten im Hintergrund wurden aktualisiert (pydantic 2.13.5 → 2.14.4).
+
 ## [1.2.8] - 2026-12-22
 
 - Fälligkeit bleibt aktuell: „Bald fällig“ und „Abgelaufen“ werden auch in dauerhaft geöffneten Apps nach Mitternacht neu berechnet, ebenso sofort nach dem Ändern der Warnschwelle. Eine geänderte Kategoriefarbe erscheint sofort an den Artikeln.
