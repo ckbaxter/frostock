@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.10] - 2026-12-22
+
+- Technische Komponenten im Hintergrund wurden aktualisiert (Basis-Image python:3.13-slim → python:3.15-slim).
+
 ## [1.2.9] - 2026-12-22
 
 - Technische Komponenten im Hintergrund wurden aktualisiert (pydantic 2.13.5 → 2.14.4).
