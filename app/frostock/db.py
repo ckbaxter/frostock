@@ -90,17 +90,6 @@ CREATE TABLE IF NOT EXISTS movement (
     seq INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS shopping_item (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    note TEXT,
-    done INTEGER NOT NULL DEFAULT 0,
-    version INTEGER NOT NULL,
-    seq INTEGER NOT NULL,
-    updated_at TEXT NOT NULL,
-    deleted_at TEXT
-);
-
 CREATE TABLE IF NOT EXISTS device (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -171,11 +160,22 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.execute("PRAGMA journal_mode = WAL")
+        self._drop_shopping_list()
         self.conn.executescript(SCHEMA)
         self.conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('seq', '0')")
         self.conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('epoch', ?)", (secrets.token_hex(8),))
         self.conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('soonDays', '30')")
         seed_default_categories(self.conn)
+
+    def _drop_shopping_list(self) -> None:
+        """Bis Version 1.2 gab es eine eigene Einkaufsliste. Vor dem Entfernen bleibt einmalig eine Sicherung liegen."""
+        if not self.conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'shopping_item'").fetchone():
+            return
+        if self.conn.execute("SELECT 1 FROM shopping_item WHERE deleted_at IS NULL LIMIT 1").fetchone():
+            target = self.path.with_name("vor-einkaufsliste.db")
+            if not target.exists():
+                self.conn.execute("VACUUM INTO ?", (str(target),))
+        self.conn.execute("DROP TABLE shopping_item")
 
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:

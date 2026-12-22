@@ -20,6 +20,7 @@ Diese Beschreibung gilt für Server (`app/`), Weboberfläche (`web/`) und Androi
 | `version_conflict` | 409 | Datensatz wurde inzwischen geändert; `current` enthält den aktuellen Stand |
 | `too_large` | 413 | Anfrage größer als 64 KB (Import: 32 MB) |
 | `in_use` | 409 | Löschen nicht möglich, weil noch Artikel, Fächer oder Unterkategorien daran hängen |
+| `shopping_unavailable` | 502 | Die App „Einkaufsliste“ ist nicht erreichbar oder lehnt ab |
 | `code_invalid` | 400 | Kopplungscode falsch, verbraucht oder abgelaufen |
 
 ## Datenmodell
@@ -31,7 +32,6 @@ Diese Beschreibung gilt für Server (`app/`), Weboberfläche (`web/`) und Androi
 | `category` | `id`, `name` (1–40), `color` (`#RRGGBB`), `parentId` (null = Hauptkategorie, sonst Verweis auf Hauptkategorie), `sortOrder` |
 | `article` | `id`, `name` (1–80), `packs` (≥ 0), `grams` (optional, ≥ 0), `portions` (optional, ≥ 0), `frozenOn`, `bestBefore`, `note` (optional, ≤ 500), `compartmentId`, `categoryIds` (Liste) |
 | `movement` | `id`, `articleId`, `articleName` (Kopie, bleibt nach Löschung lesbar), `kind` (`create`, `adjust`, `move`, `delete`), `field` (bei `adjust`: `packs`, `grams` oder `portions`), `delta`, `fromCompartmentId`, `toCompartmentId`, `device`, `at` |
-| `shoppingItem` | `id`, `name` (1–80), `note` (optional), `done` (bool) |
 | `setting` | `soonDays` (Standard 30), serverweit. Der Server erzeugt beim Anlegen zudem eine Epoch-Kennung für den Sync |
 | `device` | `id`, `name`, `createdAt`, `lastSeenAt` (der Token-Hash wird nie ausgegeben) |
 
@@ -81,7 +81,7 @@ Beim ersten Start ohne gekoppeltes Gerät schreibt der Server einen Kopplungscod
 | POST | `/articles` | Anlegen (Felder siehe Modell) |
 | PATCH | `/articles/{id}` | Ändern (Name, Notiz, Einfrierdatum, Haltbarkeit, Kategorien, Mengen `packs`/`grams`/`portions`), mit `version`. `grams` und `portions` lassen sich nachträglich setzen oder mit `null` entfernen; geänderte Mengen erscheinen im Verlauf |
 | DELETE | `/articles/{id}?version=…` | Löschen (Tombstone) |
-| POST | `/articles/{id}/adjust` | Menge ändern: `{"field": "packs", "delta": -1, "version": 3, "addToShopping": false}`. Ergebnis: aktualisierter Artikel |
+| POST | `/articles/{id}/adjust` | Menge ändern: `{"field": "packs", "delta": -1, "version": 3}`. Ergebnis: aktualisierter Artikel. Das Feld `addToShopping` älterer Apps wird angenommen, hat aber keine Wirkung mehr |
 | POST | `/articles/{id}/move` | Umbuchen: `{"compartmentId": "…", "version": 3}` |
 | GET | `/movements?articleId=…&limit=50` | Verlauf, neueste zuerst |
 
@@ -102,14 +102,16 @@ Filter für `GET /articles`:
 | PATCH | `/categories/{id}` | Ändern, mit `version` |
 | DELETE | `/categories/{id}?version=…` | Löschen |
 
-### Einkauf
+### Einkaufsliste
+
+Frostock hat keine eigene Einkaufsliste mehr, sondern setzt Artikel auf Wunsch auf eine Liste der App [Einkaufsliste](https://github.com/ckbaxter/einkaufsliste). Der Server spricht mit ihr, die Geräte kennen weder Adresse noch Token. Eingerichtet wird das mit `EINKAUFSLISTE_URL` und `EINKAUFSLISTE_TOKEN`.
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| GET | `/shopping` | Einkaufsliste |
-| POST | `/shopping` | Anlegen: `{"name": "…", "note": null}` |
-| PATCH | `/shopping/{id}` | Ändern oder abhaken (`done`), mit `version` |
-| DELETE | `/shopping/{id}?version=…` | Löschen |
+| GET | `/shopping-lists` | `{"enabled": true, "lists": [{"id": "…", "name": "Rewe"}]}`. Ohne Einrichtung `enabled: false` |
+| POST | `/shopping-lists/{id}/items` | `{"name": "Lasagne"}` auf die Liste setzen. Steht der Artikel schon darauf, passiert nichts |
+
+Nach dem Entnehmen (weniger Packungen) und nach dem Löschen fragt der Client, auf welche Liste der Artikel soll, „Auf keine“ ist immer möglich. Entnommen ist er zu diesem Zeitpunkt schon. Ist die Einkaufsliste nicht erreichbar (`502` nach höchstens 3 Sekunden), erscheint nur ein Hinweis.
 
 ### Einstellungen
 
@@ -122,7 +124,7 @@ Die Ansichtsdichte (dicht/großzügig) ist eine Einstellung des jeweiligen Gerä
 
 ## Synchronisation
 
-- `GET /sync?since=<cursor>` liefert alle Datensätze mit `seq > cursor`, auch Tombstones. Antwort: `{"cursor": 1234, "epoch": "a1b2…", "freezers": [...], "compartments": [...], "categories": [...], "articles": [...], "shoppingItems": [...], "settings": {...}, "movements": [...]}`. Beim ersten Abruf `since=0`.
+- `GET /sync?since=<cursor>` liefert alle Datensätze mit `seq > cursor`, auch Tombstones. Antwort: `{"cursor": 1234, "epoch": "a1b2…", "freezers": [...], "compartments": [...], "categories": [...], "articles": [...], "settings": {...}, "movements": [...]}`. Beim ersten Abruf `since=0`.
 - `status`, `daysLeft` und `color` leitet der Server ab. Ändert sich ihre Grundlage (neuer Tag, `soonDays`, Kategorie), bekommen die betroffenen Artikel eine neue `seq` und kommen mit dem nächsten Abruf. Ihre `version` bleibt gleich.
 - Der Client speichert `cursor` und `epoch` und schickt den Cursor beim nächsten Abruf mit.
 - Ändert sich die `epoch` (etwa nach einem Import), verwirft der Client seinen gesamten lokalen Stand und holt mit `since=0` neu ab. Denn ein Import entfernt Datensätze, ohne Tombstones zu hinterlassen.
@@ -132,7 +134,7 @@ Die Ansichtsdichte (dicht/großzügig) ist eine Einstellung des jeweiligen Gerä
 
 ## Export und Import
 
-- `GET /export` liefert eine JSON-Datei: `{"format": "frostock", "formatVersion": 1, "exportedAt": "…", "freezers": [...], "compartments": [...], "categories": [...], "articles": [...], "shoppingItems": [...], "movements": [...], "settings": {...}}`. Ohne Tombstones.
+- `GET /export` liefert eine JSON-Datei: `{"format": "frostock", "formatVersion": 1, "exportedAt": "…", "freezers": [...], "compartments": [...], "categories": [...], "articles": [...], "movements": [...], "settings": {...}}`. Ohne Tombstones. Ältere Dateien mit `shoppingItems` lassen sich weiter einlesen, dieser Teil wird ignoriert.
 - `POST /import` ersetzt den gesamten Datenbestand. Body: die Exportdatei plus `"confirm": "ERSETZEN"`. Ohne dieses Feld bleibt die Anfrage ohne Wirkung und antwortet mit `422`. Vor dem Import legt der Server automatisch eine Kopie der aktuellen Datenbank ab.
 - Die Datei wird vor dem Ersetzen vollständig geprüft. Bei einem Fehler antwortet der Server mit `422`, nennt die Stelle in `message` und `fields` und ändert nichts. `id` darf aus Buchstaben, Ziffern, `-` und `_` bestehen (höchstens 64 Zeichen), abgeleitete und unbekannte Felder werden ignoriert.
 - Die Version des Formats steht in `formatVersion`. Der Server lehnt unbekannte Versionen ab.
@@ -159,7 +161,7 @@ Menge ändern mit Konflikt:
 
 ```
 POST /api/v1/articles/{id}/adjust
-{"field": "packs", "delta": -1, "version": 3, "addToShopping": true}
+{"field": "packs", "delta": -1, "version": 3}
 → 200 mit dem neuen Artikel (version 4)
 → 409 {"error": "version_conflict", "current": {…}}, wenn ein anderes Gerät zwischenzeitlich geändert hat
 ```

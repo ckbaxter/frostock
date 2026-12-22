@@ -25,12 +25,12 @@ def test_grosse_anfrage_wird_abgelehnt(client):
 
 def test_grosse_anfrage_ohne_laengenangabe_wird_abgelehnt(client):
     chunks = (b"x" * 1024 for _ in range(config.MAX_BODY_BYTES // 1024 + 2))
-    r = client.post("/api/v1/shopping", content=chunks, headers={"Content-Type": "application/json"})
+    r = client.post("/api/v1/freezers", content=chunks, headers={"Content-Type": "application/json"})
     assert r.status_code == 413
 
 
 def test_anfrage_ohne_laengenangabe_kommt_vollstaendig_an(client):
-    r = client.post("/api/v1/shopping", content=iter([b'{"name": ', b'"Brot"}']),
+    r = client.post("/api/v1/freezers", content=iter([b'{"name": ', b'"Brot"}']),
                     headers={"Content-Type": "application/json"})
     assert r.status_code == 201
     assert r.json()["name"] == "Brot"
@@ -110,7 +110,6 @@ def test_export_laesst_sich_unveraendert_wieder_einlesen(client, seeded):
     lasagne = seeded["lasagne"]
     client.post(f"/api/v1/articles/{lasagne['id']}/adjust", json={"field": "packs", "delta": 1, "version": 1})
     client.post(f"/api/v1/articles/{lasagne['id']}/move", json={"compartmentId": seeded["comp2"]["id"], "version": 2})
-    client.post("/api/v1/shopping", json={"name": "Brot", "note": "hell"})
     before = client.get("/api/v1/export").json()
     assert client.post("/api/v1/import", json={**before, "confirm": "ERSETZEN"}).status_code == 200
     after = client.get("/api/v1/export").json()

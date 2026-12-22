@@ -31,6 +31,16 @@ Die Datei `.env` liegt nur lokal, auf dem Docker-Host. Eine Vorlage mit Platzhal
 
 Der Zugriff läuft über einen HTTPS-Proxy. Läuft er direkt auf dem Docker-Host, beschränkt `HOST_BIND=127.0.0.1` in der `.env` den Port auf diesen Host. So kommt niemand im Heimnetz unverschlüsselt am Proxy vorbei.
 
+### Einkaufsliste anbinden (optional)
+
+Frostock kann entnommene Artikel auf eine Liste der App [Einkaufsliste](https://github.com/ckbaxter/einkaufsliste) setzen:
+
+1. Im Ordner der Einkaufsliste `make frostock-token` ausführen. Der Token erscheint nur einmal.
+2. In die `.env` von Frostock `EINKAUFSLISTE_URL` (die HTTPS-Adresse der Einkaufsliste) und `EINKAUFSLISTE_TOKEN` eintragen.
+3. `make deploy`
+
+Ohne diese Angaben fragt Frostock nicht nach einer Liste.
+
 ## Releases und Pakete
 
 - Server und Weboberfläche: Container-Image in der GitHub Container Registry (`ghcr.io/ckbaxter/frostock`) und GitHub-Release je Tag `vX.Y.Z`.

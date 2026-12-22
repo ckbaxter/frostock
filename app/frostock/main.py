@@ -17,13 +17,13 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, auth, config, service
+from . import __version__, auth, config, einkaufsliste, service
 from .db import Database
 from .errors import ApiError
 from .middleware import BodyLimit, SecurityHeaders
 from .schemas import (
     AdjustIn, ArticleIn, ArticlePatch, CategoryIn, CategoryPatch, CompartmentIn, CompartmentPatch, FreezerIn,
-    FreezerPatch, MoveIn, PairIn, SettingsPatch, ShoppingIn, ShoppingPatch,
+    FreezerPatch, MoveIn, PairIn, SettingsPatch, ShoppingListItemIn,
 )
 
 log = logging.getLogger("frostock")
@@ -213,26 +213,14 @@ def movements(article_id: str | None = Query(None, alias="articleId"), limit: in
 
 # ---------- Einkauf und Einstellungen ----------
 
-@api.get("/shopping")
-def list_shopping(db: Database = Depends(get_db), _: dict = Depends(get_device)) -> list[dict]:
-    return service.list_shopping(db)
+@api.get("/shopping-lists")
+def shopping_lists(_: dict = Depends(get_device)) -> dict:
+    return einkaufsliste.lists()
 
 
-@api.post("/shopping", status_code=201)
-def create_shopping(body: ShoppingIn, db: Database = Depends(get_db), _: dict = Depends(get_device)) -> dict:
-    return service.create_shopping(db, body.model_dump())
-
-
-@api.patch("/shopping/{item_id}")
-def patch_shopping(item_id: str, body: ShoppingPatch, db: Database = Depends(get_db),
-                   _: dict = Depends(get_device)) -> dict:
-    return service.update_shopping(db, item_id, body.version, _changes(body, not_null={"name", "done"}))
-
-
-@api.delete("/shopping/{item_id}", status_code=204)
-def remove_shopping(item_id: str, version: VersionQuery, db: Database = Depends(get_db),
-                    _: dict = Depends(get_device)) -> None:
-    service.delete_shopping(db, item_id, version)
+@api.post("/shopping-lists/{list_id}/items", status_code=204)
+def add_to_shopping_list(list_id: str, body: ShoppingListItemIn, _: dict = Depends(get_device)) -> None:
+    einkaufsliste.add(list_id, body.name)
 
 
 @api.get("/settings")

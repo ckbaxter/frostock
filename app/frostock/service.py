@@ -20,7 +20,7 @@ from .dates import default_best_before
 from .errors import ApiError
 from .schemas import ImportFile, ImportRecord
 
-TABLES_WITH_VERSION = ("freezer", "compartment", "category", "article", "shopping_item")
+TABLES_WITH_VERSION = ("freezer", "compartment", "category", "article")
 
 
 def _now() -> str:
@@ -130,10 +130,6 @@ def _category_out(row: sqlite3.Row) -> dict:
                          "sortOrder": row["sort_order"]})
 
 
-def _shopping_out(row: sqlite3.Row) -> dict:
-    return _common(row, {"name": row["name"], "note": row["note"], "done": bool(row["done"])})
-
-
 def _movement_out(row: sqlite3.Row) -> dict:
     return {
         "id": row["id"],
@@ -201,7 +197,6 @@ def _out(conn: sqlite3.Connection, table: str, row: sqlite3.Row) -> dict:
         "freezer": _freezer_out,
         "compartment": _compartment_out,
         "category": _category_out,
-        "shopping_item": _shopping_out,
     }[table](row)
 
 
@@ -505,8 +500,6 @@ def adjust_article(db: Database, article_id: str, data: dict, device: str | None
             return _article_out(conn, row, _soon_days(conn), _today())
         _update(conn, "article", article_id, data["version"], {field: new_value})
         _log(conn, row, "adjust", device, field=field, delta=applied)
-        if data.get("add_to_shopping") and field == "packs" and applied < 0:
-            _insert(conn, "shopping_item", {"name": row["name"], "note": None, "done": 0})
         return _article_out(conn, _row(conn, "article", article_id), _soon_days(conn), _today())
 
 
@@ -530,31 +523,6 @@ def list_movements(db: Database, article_id: str | None = None, limit: int = 50)
         else:
             rows = conn.execute("SELECT * FROM movement ORDER BY seq DESC LIMIT ?", (limit,)).fetchall()
         return [_movement_out(r) for r in rows]
-
-
-# ---------- Einkauf ----------
-
-def list_shopping(db: Database) -> list[dict]:
-    with db.read() as conn:
-        rows = conn.execute("SELECT * FROM shopping_item WHERE deleted_at IS NULL ORDER BY done, name").fetchall()
-        return [_shopping_out(r) for r in rows]
-
-
-def create_shopping(db: Database, data: dict) -> dict:
-    with db.tx() as conn:
-        return _shopping_out(_insert(conn, "shopping_item", {"name": data["name"], "note": data.get("note"), "done": 0}))
-
-
-def update_shopping(db: Database, item_id: str, version: int, changes: dict) -> dict:
-    with db.tx() as conn:
-        if "done" in changes:
-            changes["done"] = 1 if changes["done"] else 0
-        return _shopping_out(_update(conn, "shopping_item", item_id, version, changes))
-
-
-def delete_shopping(db: Database, item_id: str, version: int) -> None:
-    with db.tx() as conn:
-        _delete(conn, "shopping_item", item_id, version)
 
 
 # ---------- Einstellungen ----------
@@ -609,7 +577,6 @@ def sync_since(db: Database, since: int) -> dict:
             "compartments": [_compartment_out(r) for r in _changed(conn, "compartment", since)],
             "categories": [_category_out(r) for r in _changed(conn, "category", since)],
             "articles": [_article_out(conn, r, soon, day) for r in _changed(conn, "article", since)],
-            "shoppingItems": [_shopping_out(r) for r in _changed(conn, "shopping_item", since)],
             "movements": [_movement_out(r) for r in conn.execute(
                 "SELECT * FROM movement WHERE seq > ? ORDER BY seq", (since,)).fetchall()],
             "settings": {"soonDays": soon},
@@ -639,8 +606,6 @@ def export_all(db: Database) -> dict:
                 "SELECT * FROM category WHERE deleted_at IS NULL ORDER BY sort_order")],
             "articles": [_article_out(conn, r, soon, day) for r in conn.execute(
                 "SELECT * FROM article WHERE deleted_at IS NULL ORDER BY name")],
-            "shoppingItems": [_shopping_out(r) for r in conn.execute(
-                "SELECT * FROM shopping_item WHERE deleted_at IS NULL ORDER BY name")],
             "movements": [_movement_out(r) for r in conn.execute("SELECT * FROM movement ORDER BY seq")],
         }
 
@@ -658,7 +623,7 @@ def _backup(db: Database) -> None:
 
 IMPORT_LABELS = {
     "freezers": "Gefrierschrank", "compartments": "Fach", "categories": "Kategorie", "articles": "Artikel",
-    "shoppingItems": "Einkauf", "movements": "Verlauf", "settings": "Einstellungen",
+    "movements": "Verlauf", "settings": "Einstellungen",
 }
 
 
@@ -696,8 +661,7 @@ def import_all(db: Database, data: dict, confirm: str | None) -> None:
     _backup(db)
     try:
         with db.tx() as conn:
-            for table in ("movement", "article_category", "article", "compartment", "category", "freezer",
-                          "shopping_item"):
+            for table in ("movement", "article_category", "article", "compartment", "category", "freezer"):
                 conn.execute(f"DELETE FROM {table}")
             for f in parsed.freezers:
                 _insert_raw(conn, "freezer", f, {"name": f.name, "sort_order": f.sort_order})
@@ -713,8 +677,6 @@ def import_all(db: Database, data: dict, confirm: str | None) -> None:
                     "frozen_on": a.frozen_on.isoformat(), "best_before": a.best_before.isoformat(), "note": a.note,
                     "compartment_id": a.compartment_id})
                 _set_categories(conn, a.id, a.category_ids)
-            for s in parsed.shopping_items:
-                _insert_raw(conn, "shopping_item", s, {"name": s.name, "note": s.note, "done": 1 if s.done else 0})
             for m in parsed.movements:
                 conn.execute(
                     "INSERT INTO movement (id, article_id, article_name, kind, field, delta, from_compartment_id, "

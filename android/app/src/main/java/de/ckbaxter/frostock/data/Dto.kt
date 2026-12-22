@@ -71,17 +71,13 @@ data class Article(
     override val deletedAt: String? = null,
 ) : StoredRecord
 
+/** Liste in der App „Einkaufsliste“, auf die ein entnommener Artikel gesetzt werden kann. */
 @Serializable
-data class ShoppingItem(
-    override val id: String,
-    val name: String,
-    val note: String? = null,
-    val done: Boolean = false,
-    override val version: Int = 1,
-    override val seq: Long = 0,
-    override val updatedAt: String = "",
-    override val deletedAt: String? = null,
-) : StoredRecord
+data class ShoppingList(val id: String, val name: String)
+
+/** [enabled] ist false, wenn die Einkaufsliste am Server nicht eingerichtet ist. */
+@Serializable
+data class ShoppingLists(val enabled: Boolean = false, val lists: List<ShoppingList> = emptyList())
 
 @Serializable
 data class Movement(
@@ -108,7 +104,6 @@ data class SyncResponse(
     val compartments: List<Compartment> = emptyList(),
     val categories: List<Category> = emptyList(),
     val articles: List<Article> = emptyList(),
-    val shoppingItems: List<ShoppingItem> = emptyList(),
     val settings: Settings = Settings(),
 )
 

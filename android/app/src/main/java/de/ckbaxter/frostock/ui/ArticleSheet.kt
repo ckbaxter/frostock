@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -65,7 +64,6 @@ fun ArticleSheet(
     // Immer den aktuellen Stand aus dem Store nehmen, damit die Version beim Ändern stimmt.
     val a = state.articles.firstOrNull { it.id == article.id } ?: article
 
-    var addToShopping by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<List<Movement>>(emptyList()) }
@@ -137,8 +135,18 @@ fun ArticleSheet(
                 label = "Packungen",
                 value = a.packs,
                 version = a.version,
-                onDelta = { d -> act { c.store.adjust(a, "packs", d, addToShopping && d < 0) } },
-                onSet = { v -> act { c.store.setAmount(a, "packs", v) } },
+                onDelta = { d ->
+                    act {
+                        c.store.adjust(a, "packs", d)
+                        if (d < 0 && a.packs > 0) c.shopping.taken(a.name)
+                    }
+                },
+                onSet = { v ->
+                    act {
+                        c.store.setAmount(a, "packs", v)
+                        if (v < a.packs) c.shopping.taken(a.name)
+                    }
+                },
                 onInvalid = { notify("Packungen als Zahl von 0 bis 9999 eingeben.") },
             )
             // Portionen immer zeigen, damit sie sich auch bei bestehenden Artikeln ergänzen lassen
@@ -146,7 +154,7 @@ fun ArticleSheet(
                 label = "Portionen",
                 value = a.portions ?: 0,
                 version = a.version,
-                onDelta = { d -> act { c.store.adjust(a, "portions", d, false) } },
+                onDelta = { d -> act { c.store.adjust(a, "portions", d) } },
                 onSet = { v -> act { c.store.setAmount(a, "portions", v) } },
                 onInvalid = { notify("Portionen als Zahl von 0 bis 9999 eingeben.") },
             )
@@ -179,11 +187,6 @@ fun ArticleSheet(
                     onClick = { applyGrams() },
                     enabled = gramsText != (a.grams?.toString() ?: ""),
                 ) { Text("Übernehmen") }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = addToShopping, onCheckedChange = { addToShopping = it })
-                Text("Beim Entnehmen auf die Einkaufsliste setzen")
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,6 +230,7 @@ fun ArticleSheet(
                 confirmDelete = false
                 act {
                     c.store.deleteArticle(a)
+                    c.shopping.taken(a.name, waitMillis = 0)
                     onDismiss()
                 }
             },

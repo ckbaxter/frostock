@@ -1,4 +1,4 @@
-"""Tests der API: Kopplung, Bestand, Versionen, Sync, Einkauf, Export und Import."""
+"""Tests der API: Kopplung, Bestand, Versionen, Sync, Export und Import."""
 
 import datetime as dt
 import json
@@ -171,12 +171,11 @@ def test_menge_nie_unter_null(client, seeded):
     assert r.json()["version"] == lasagne["version"] + 1
 
 
-def test_entnahme_legt_einkaufsliste_an(client, seeded):
+def test_entnahme_mit_dem_feld_alter_apps(client, seeded):
     lasagne = seeded["lasagne"]
-    client.post(f"/api/v1/articles/{lasagne['id']}/adjust",
-                json={"field": "packs", "delta": -1, "version": lasagne["version"], "addToShopping": True})
-    names = [s["name"] for s in client.get("/api/v1/shopping").json()]
-    assert names == ["Lasagne"]
+    r = client.post(f"/api/v1/articles/{lasagne['id']}/adjust",
+                    json={"field": "packs", "delta": -1, "version": lasagne["version"], "addToShopping": True})
+    assert r.status_code == 200 and r.json()["packs"] == lasagne["packs"] - 1
 
 
 def test_umbuchen_protokolliert_verlauf(client, seeded):
@@ -277,14 +276,7 @@ def test_import_unbekanntes_format(client):
     assert r.status_code == 422
 
 
-# ---------- Einkauf und Einstellungen ----------
-
-def test_einkauf_abhaken(client):
-    item = client.post("/api/v1/shopping", json={"name": "Brot"}).json()
-    r = client.patch(f"/api/v1/shopping/{item['id']}", json={"version": 1, "done": True})
-    assert r.status_code == 200
-    assert r.json()["done"] is True
-
+# ---------- Einstellungen ----------
 
 def test_schwelle_bald_faellig_ist_einstellbar(client, seeded):
     client.patch("/api/v1/settings", json={"soonDays": 3})

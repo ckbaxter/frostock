@@ -3,6 +3,7 @@ package de.ckbaxter.frostock
 import android.app.Application
 import de.ckbaxter.frostock.data.Api
 import de.ckbaxter.frostock.data.Prefs
+import de.ckbaxter.frostock.data.Shopping
 import de.ckbaxter.frostock.data.Store
 import de.ckbaxter.frostock.data.SyncEngine
 import de.ckbaxter.frostock.data.Updater
@@ -48,6 +49,9 @@ class Container(app: Application) {
     val updater = Updater(app, prefs, client)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /** Abfrage nach dem Entnehmen: Auf welche Einkaufsliste soll der Artikel? */
+    val shopping = Shopping(api, prefs, scope)
 
     /**
      * Gerät abmelden: lokal sofort, am Server im Hintergrund (läuft weiter, wenn die Hauptansicht schon zu ist).

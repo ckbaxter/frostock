@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -35,7 +34,6 @@ import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     BESTAND("Bestand", Icons.Filled.Home),
-    EINKAUF("Einkauf", Icons.Filled.ShoppingCart),
     KATEGORIEN("Kategorien", Icons.Filled.List),
     MEHR("Mehr", Icons.Filled.Settings),
 }
@@ -68,6 +66,7 @@ fun AppRoot() {
     val updateReady = updateState is UpdateState.Available
 
     UpdateHost()
+    ShoppingHost()
 
     Scaffold(
         bottomBar = {
@@ -93,7 +92,6 @@ fun AppRoot() {
         Box(modifier = Modifier.padding(pad)) {
             when (Tab.entries[tab]) {
                 Tab.BESTAND -> BestandScreen(state, notify)
-                Tab.EINKAUF -> EinkaufScreen(state, notify)
                 Tab.KATEGORIEN -> KategorienScreen(state, notify)
                 Tab.MEHR -> MehrScreen(state, notify, onLogout = {
                     c.logout(onServerFailed = {
