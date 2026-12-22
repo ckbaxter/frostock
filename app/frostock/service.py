@@ -11,11 +11,14 @@ import sqlite3
 import uuid
 from typing import Any
 
+from pydantic import ValidationError
+
 from . import config
 from .colors import text_color_for
 from .db import Database
 from .dates import default_best_before
 from .errors import ApiError
+from .schemas import ImportFile, ImportRecord
 
 TABLES_WITH_VERSION = ("freezer", "compartment", "category", "article", "shopping_item")
 
@@ -318,7 +321,11 @@ def update_category(db: Database, cat_id: str, version: int, changes: dict) -> d
         if "parent_id" in changes:
             has_children = _has_subcategories(conn, cat_id)
             _check_parent(conn, changes["parent_id"], own_id=cat_id, has_children=has_children)
-        return _category_out(_update(conn, "category", cat_id, version, changes))
+        updated = _update(conn, "category", cat_id, version, changes)
+        # Artikelfarben leiten sich aus den Kategorien ab, deshalb müssen betroffene Artikel neu zu den Clients
+        for item in conn.execute("SELECT article_id FROM article_category WHERE category_id = ?", (cat_id,)).fetchall():
+            _touch(conn, "article", item["article_id"])
+        return _category_out(updated)
 
 
 def delete_category(db: Database, cat_id: str, version: int) -> None:
@@ -492,7 +499,7 @@ def adjust_article(db: Database, article_id: str, data: dict, device: str | None
         _check_version(conn, "article", row, data["version"])
         field = data["field"]
         current = row[field] or 0
-        new_value = max(0, current + data["delta"])
+        new_value = min(max(0, current + data["delta"]), 100_000 if field == "grams" else 9999)
         applied = new_value - current
         if applied == 0:
             return _article_out(conn, row, _soon_days(conn), _today())
@@ -559,14 +566,38 @@ def get_settings(db: Database) -> dict:
 
 def update_settings(db: Database, soon_days: int | None) -> dict:
     with db.tx() as conn:
-        if soon_days is not None:
+        if soon_days is not None and soon_days != _soon_days(conn):
+            _touch_all_articles(conn)  # Status hängt von der Schwelle ab
             conn.execute("UPDATE settings SET value = ? WHERE key = 'soonDays'", (str(soon_days),))
         return {"soonDays": _soon_days(conn)}
 
 
 # ---------- Sync ----------
 
+def _touch_all_articles(conn: sqlite3.Connection) -> None:
+    """Alle Artikel mit einer gemeinsamen neuen seq versehen, wenn sich abgeleitete Werte geändert haben."""
+    seq = _bump_seq(conn)
+    conn.execute("UPDATE article SET seq = ? WHERE deleted_at IS NULL", (seq,))
+
+
+def _refresh_day(db: Database) -> None:
+    """status und daysLeft hängen vom heutigen Datum ab. Beim ersten Abruf an einem neuen Tag gelten deshalb alle
+    Artikel als geändert, sonst zeigen dauerhaft geöffnete Clients den Stand von gestern."""
+    day = _today().isoformat()
+    query = "SELECT value FROM meta WHERE key = 'status_day'"
+    with db.read() as conn:
+        row = conn.execute(query).fetchone()
+    if row is not None and row[0] == day:
+        return
+    with db.tx() as conn:
+        row = conn.execute(query).fetchone()
+        if row is None or row[0] != day:
+            _touch_all_articles(conn)
+            conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('status_day', ?)", (day,))
+
+
 def sync_since(db: Database, since: int) -> dict:
+    _refresh_day(db)
     with db.read() as conn:
         soon, day = _soon_days(conn), _today()
         cursor = int(conn.execute("SELECT value FROM meta WHERE key = 'seq'").fetchone()[0])
@@ -625,61 +656,88 @@ def _backup(db: Database) -> None:
         old.unlink(missing_ok=True)
 
 
+IMPORT_LABELS = {
+    "freezers": "Gefrierschrank", "compartments": "Fach", "categories": "Kategorie", "articles": "Artikel",
+    "shoppingItems": "Einkauf", "movements": "Verlauf", "settings": "Einstellungen",
+}
+
+
+def _parse_import(data: dict) -> ImportFile:
+    """Prüft die ganze Datei, bevor irgendetwas gelöscht wird, und nennt die erste fehlerhafte Stelle."""
+    try:
+        parsed = ImportFile.model_validate(data)
+    except ValidationError as exc:
+        errors = exc.errors(include_url=False, include_context=False, include_input=False)
+        loc = errors[0]["loc"]
+        place = IMPORT_LABELS.get(str(loc[0]), "Datei") if loc else "Datei"
+        if len(loc) > 1 and isinstance(loc[1], int):
+            place += f" Nr. {loc[1] + 1}"
+        if len(loc) > 2:
+            place += f", Feld {loc[2]}"
+        more = f" (und {len(errors) - 1} weitere Fehler)" if len(errors) > 1 else ""
+        raise ApiError(422, "validation_error", f"Die Datei ist ungültig: {place}{more}. Es wurde nichts geändert.",
+                       fields=[".".join(str(p) for p in e["loc"]) for e in errors[:20]]) from exc
+
+    parents = {c.id: c.parent_id for c in parsed.categories}
+    for n, c in enumerate(parsed.categories):
+        if c.parent_id is not None and (c.parent_id not in parents or parents[c.parent_id] is not None):
+            raise ApiError(422, "validation_error",
+                           f"Die Datei ist ungültig: Kategorie Nr. {n + 1} gehört zu keiner Hauptkategorie. "
+                           "Es wurde nichts geändert.", fields=[f"categories.{n}.parentId"])
+    return parsed
+
+
 def import_all(db: Database, data: dict, confirm: str | None) -> None:
     if confirm != "ERSETZEN":
         raise ApiError(422, "validation_error", "Zum Import muss 'confirm' auf ERSETZEN stehen.", fields=["confirm"])
     if data.get("format") != "frostock" or data.get("formatVersion") != 1:
         raise ApiError(422, "validation_error", "Unbekanntes Exportformat.", fields=["format"])
+    parsed = _parse_import(data)
     _backup(db)
     try:
         with db.tx() as conn:
             for table in ("movement", "article_category", "article", "compartment", "category", "freezer",
                           "shopping_item"):
                 conn.execute(f"DELETE FROM {table}")
-            for f in data.get("freezers", []):
-                _insert_raw(conn, "freezer", f["id"], {"name": f["name"], "sort_order": f.get("sortOrder", 0)}, f)
-            for c in data.get("compartments", []):
-                _insert_raw(conn, "compartment", c["id"], {
-                    "freezer_id": c["freezerId"], "number": c["number"], "label": c.get("label")}, c)
-            cats = sorted(data.get("categories", []), key=lambda c: c.get("parentId") is not None)
-            for c in cats:
-                _insert_raw(conn, "category", c["id"], {
-                    "name": c["name"], "color": c["color"], "parent_id": c.get("parentId"),
-                    "sort_order": c.get("sortOrder", 0)}, c)
-            for a in data.get("articles", []):
-                _insert_raw(conn, "article", a["id"], {
-                    "name": a["name"], "packs": a["packs"], "grams": a.get("grams"), "portions": a.get("portions"),
-                    "frozen_on": a["frozenOn"], "best_before": a["bestBefore"], "note": a.get("note"),
-                    "compartment_id": a["compartmentId"]}, a)
-                for cat_id in a.get("categoryIds", []):
-                    conn.execute("INSERT INTO article_category (article_id, category_id) VALUES (?, ?)",
-                                 (a["id"], cat_id))
-            for s in data.get("shoppingItems", []):
-                _insert_raw(conn, "shopping_item", s["id"], {
-                    "name": s["name"], "note": s.get("note"), "done": 1 if s.get("done") else 0}, s)
-            for m in data.get("movements", []):
-                seq = _bump_seq(conn)
+            for f in parsed.freezers:
+                _insert_raw(conn, "freezer", f, {"name": f.name, "sort_order": f.sort_order})
+            for c in parsed.compartments:
+                _insert_raw(conn, "compartment", c, {
+                    "freezer_id": c.freezer_id, "number": c.number, "label": c.label})
+            for c in sorted(parsed.categories, key=lambda c: c.parent_id is not None):
+                _insert_raw(conn, "category", c, {
+                    "name": c.name, "color": c.color, "parent_id": c.parent_id, "sort_order": c.sort_order})
+            for a in parsed.articles:
+                _insert_raw(conn, "article", a, {
+                    "name": a.name, "packs": a.packs, "grams": a.grams, "portions": a.portions,
+                    "frozen_on": a.frozen_on.isoformat(), "best_before": a.best_before.isoformat(), "note": a.note,
+                    "compartment_id": a.compartment_id})
+                _set_categories(conn, a.id, a.category_ids)
+            for s in parsed.shopping_items:
+                _insert_raw(conn, "shopping_item", s, {"name": s.name, "note": s.note, "done": 1 if s.done else 0})
+            for m in parsed.movements:
                 conn.execute(
                     "INSERT INTO movement (id, article_id, article_name, kind, field, delta, from_compartment_id, "
                     "to_compartment_id, device, at, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (m["id"], m.get("articleId"), m["articleName"], m["kind"], m.get("field"), m.get("delta"),
-                     m.get("fromCompartmentId"), m.get("toCompartmentId"), m.get("device"), m["at"], seq))
-            soon = data.get("settings", {}).get("soonDays")
-            if soon is not None:
-                conn.execute("UPDATE settings SET value = ? WHERE key = 'soonDays'", (str(int(soon)),))
+                    (m.id, m.article_id, m.article_name, m.kind, m.field, m.delta, m.from_compartment_id,
+                     m.to_compartment_id, m.device, m.at, _bump_seq(conn)))
+            if parsed.settings.soon_days is not None:
+                conn.execute("UPDATE settings SET value = ? WHERE key = 'soonDays'", (str(parsed.settings.soon_days),))
             conn.execute("UPDATE meta SET value = ? WHERE key = 'epoch'", (uuid.uuid4().hex[:16],))
     except sqlite3.IntegrityError as exc:
-        raise ApiError(422, "validation_error", f"Die Datei ist nicht konsistent: {exc}") from exc
+        raise ApiError(422, "validation_error",
+                       "Die Datei ist nicht konsistent (doppelte oder fehlende Verweise). Es wurde nichts geändert."
+                       ) from exc
 
 
-def _insert_raw(conn: sqlite3.Connection, table: str, row_id: str, values: dict, source: dict) -> None:
+def _insert_raw(conn: sqlite3.Connection, table: str, source: ImportRecord, values: dict) -> None:
     seq = _bump_seq(conn)
     row = {
-        "id": row_id,
+        "id": source.id,
         **values,
-        "version": int(source.get("version", 1)),
+        "version": source.version,
         "seq": seq,
-        "updated_at": source.get("updatedAt") or _now(),
+        "updated_at": source.updated_at or _now(),
         "deleted_at": None,
     }
     cols = ", ".join(row)

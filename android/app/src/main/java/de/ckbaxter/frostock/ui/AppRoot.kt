@@ -1,5 +1,6 @@
 package de.ckbaxter.frostock.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import de.ckbaxter.frostock.data.UpdateState
 import kotlinx.coroutines.launch
@@ -49,6 +51,7 @@ fun AppRoot() {
         return
     }
 
+    val appContext = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     // Aktualisieren nur im Vordergrund: Beim Zurückkehren in die App wird sofort abgerufen,
     // im Hintergrund bleibt keine Verbindung offen.
@@ -93,8 +96,13 @@ fun AppRoot() {
                 Tab.EINKAUF -> EinkaufScreen(state, notify)
                 Tab.KATEGORIEN -> KategorienScreen(state, notify)
                 Tab.MEHR -> MehrScreen(state, notify, onLogout = {
-                    c.sync.stop()
-                    c.prefs.forget()
+                    c.logout(onServerFailed = {
+                        Toast.makeText(
+                            appContext,
+                            "Der Server hat die Abmeldung nicht bestätigt. Bitte das Gerät in der Web-App unter Mehr, Geräte abmelden.",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    })
                     paired = false
                 })
             }

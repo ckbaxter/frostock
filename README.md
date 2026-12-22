@@ -2,7 +2,7 @@
 
 Verwaltung für zwei Gefriergeräte im Heimnetz: Was liegt wo, wie viel ist da, was wird bald fällig. Der Server läuft als Docker-Container im Heimnetz. Die Android-App und die Weboberfläche für das iPad zeigen denselben Stand.
 
-**Status:** Phasen 1 bis 4 sind umgesetzt (Server, Weboberfläche, Android-App als MVP). Offen sind der Docker-Build, der HTTPS-Weg und der erste Release. Der Plan mit Phasen, Datenmodell und Release-Ablauf liegt in [`docs/plan.md`](docs/plan.md), die Schnittstelle in [`docs/api.md`](docs/api.md).
+**Status:** Phasen 1 bis 4 sind umgesetzt, Server, Weboberfläche und Android-App sind im Einsatz. Offen ist Phase 5 (Benachrichtigungen, Frizor-Import). Der Plan mit Phasen, Datenmodell und Release-Ablauf liegt in [`docs/plan.md`](docs/plan.md), die Schnittstelle in [`docs/api.md`](docs/api.md).
 
 ## Aufbau
 
@@ -29,9 +29,12 @@ make icon                      Icon-PNGs aus den SVG-Dateien erzeugen (braucht r
 
 Die Datei `.env` liegt nur lokal, auf dem Docker-Host. Eine Vorlage mit Platzhaltern steht in `.env.example`. Die Daten des Servers liegen im Ordner `data/`, der nie ins Repository gehört.
 
+Der Zugriff läuft über einen HTTPS-Proxy. Läuft er direkt auf dem Docker-Host, beschränkt `HOST_BIND=127.0.0.1` in der `.env` den Port auf diesen Host. So kommt niemand im Heimnetz unverschlüsselt am Proxy vorbei.
+
 ## Releases und Pakete
 
 - Server und Weboberfläche: Container-Image in der GitHub Container Registry (`ghcr.io/ckbaxter/frostock`) und GitHub-Release je Tag `vX.Y.Z`.
+- Updates von Abhängigkeiten schlägt Dependabot montags vor. Gemergte Server-Updates werden montagabends automatisch als Patch-Release veröffentlicht (Details in `docs/plan.md`).
 - Android-App: signierte APK als Anhang am GitHub-Release je Tag `android-vX.Y.Z`, dazu `frostock-X.Y.Z.apk.sha256`.
 - Die App sucht selbst nach Updates (einmal am Tag oder unter Mehr → Updates). „Herunterladen“ öffnet die APK im Browser, installiert wird über den Paket-Installer von Android. Die App selbst hat kein Installationsrecht, damit Play Protect sie nicht als gefährlich einstuft.
 

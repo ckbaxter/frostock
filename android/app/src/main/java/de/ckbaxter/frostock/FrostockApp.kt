@@ -6,6 +6,10 @@ import de.ckbaxter.frostock.data.Prefs
 import de.ckbaxter.frostock.data.Store
 import de.ckbaxter.frostock.data.SyncEngine
 import de.ckbaxter.frostock.data.Updater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -42,4 +46,19 @@ class Container(app: Application) {
 
     /** Update-Prüfung über die GitHub-Releases (unabhängig vom eigenen Server). */
     val updater = Updater(app, prefs, client)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /**
+     * Gerät abmelden: lokal sofort, am Server im Hintergrund (läuft weiter, wenn die Hauptansicht schon zu ist).
+     * [onServerFailed] wird aufgerufen, wenn der Server die Abmeldung nicht bestätigt hat.
+     */
+    fun logout(onServerFailed: () -> Unit) {
+        val base = api.baseUrl()
+        val token = prefs.token
+        sync.stop()
+        prefs.forget()
+        if (base == null || token == null) return
+        scope.launch { if (!api.revoke(base, token)) onServerFailed() }
+    }
 }

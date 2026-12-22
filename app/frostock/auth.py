@@ -68,6 +68,11 @@ def pair_device(db: Database, code: str, name: str) -> dict:
     return {"token": token, "deviceId": device_id}
 
 
+def bearer_token(header: str | None) -> str | None:
+    header = header or ""
+    return header[7:].strip() if header.lower().startswith("bearer ") else None
+
+
 def authenticate(db: Database, token: str | None) -> dict:
     """Gibt das Gerät zurück oder wirft unauthorized."""
     if not token:
@@ -78,12 +83,22 @@ def authenticate(db: Database, token: str | None) -> dict:
         ).fetchone()
     if row is None:
         raise ApiError(401, "unauthorized", "Die Anmeldung ist ungültig.")
-    return {"id": row["id"], "name": row["name"]}
+    return {"id": row["id"], "name": row["name"], "last_seen_at": row["last_seen_at"]}
 
 
-def touch_device(db: Database, device_id: str) -> None:
+def touch_device(db: Database, device: dict) -> None:
+    """„Zuletzt aktiv“ merken, aber nicht bei jeder Anfrage schreiben."""
+    limit = _iso(_now() - dt.timedelta(seconds=config.LAST_SEEN_INTERVAL_SECONDS))
+    if device["last_seen_at"] is not None and device["last_seen_at"] > limit:
+        return
     with db.tx() as conn:
-        conn.execute("UPDATE device SET last_seen_at = ? WHERE id = ?", (_iso(_now()), device_id))
+        conn.execute("UPDATE device SET last_seen_at = ? WHERE id = ?", (_iso(_now()), device["id"]))
+
+
+def is_active(db: Database, device_id: str) -> bool:
+    with db.read() as conn:
+        return conn.execute("SELECT 1 FROM device WHERE id = ? AND revoked_at IS NULL",
+                            (device_id,)).fetchone() is not None
 
 
 def list_devices(db: Database) -> list[dict]:
