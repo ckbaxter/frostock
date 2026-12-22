@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
 - Einkaufsliste: Frostock hat keine eigene Einkaufsliste mehr. Nach dem Entnehmen oder Löschen fragt es, auf welche Liste der App „Einkaufsliste“ der Artikel soll („Auf keine“ geht immer). Einrichten mit `EINKAUFSLISTE_URL` und `EINKAUFSLISTE_TOKEN` in der `.env`, ohne diese Angaben entfällt die Frage.
 - **Wichtig:** Die bisherigen Einträge der eingebauten Einkaufsliste werden nicht übernommen. Beim ersten Start wird die Datenbank einmalig nach `data/vor-einkaufsliste.db` gesichert, falls noch Einträge vorhanden sind. Android-Apps bis 1.4 funktionieren weiter, ihr Reiter „Einkauf“ bleibt aber leer.
 
