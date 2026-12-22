@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
 - Einkaufsliste: Der Reiter „Einkauf“ entfällt. Nach dem Entnehmen oder Löschen fragt die App, auf welche Liste der App „Einkaufsliste“ der Artikel soll. Dafür braucht es die nächste Server-Version nach 1.2.10 und die Einrichtung am Server.
 
 ## [1.4.3] - 2026-12-22
