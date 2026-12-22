@@ -1,5 +1,5 @@
 # Dependabot prüft wöchentlich auf neue Versionen und öffnet bei Bedarf Pull Requests.
-# Gemergte Updates des Servers veröffentlicht .github/workflows/dependency-release.yml als Patch-Release.
+# Gemergte Updates veröffentlichen dependency-release.yml (Server) und dependency-release-android.yml (App).
 # Neue Versionen werden erst nach 7 Tagen vorgeschlagen, Sicherheitsupdates sofort.
 version: 2
 
@@ -19,7 +19,7 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
 
-  # Basis-Image im Dockerfile (python:3.13-slim)
+  # Basis-Image im Dockerfile (python:3.15-slim)
   # Ausdrücklich ohne Wartezeit (ohne Angabe gelten 3 Tage): Das Tag wird laufend neu gebaut und gilt sonst fast
   # immer als zu neu.
   - package-ecosystem: "docker"
@@ -33,7 +33,7 @@ updates:
       prefix: "deps"
 
   # Android-App (android/): Gradle-Plugins (build.gradle.kts) und Bibliotheken (app/build.gradle.kts).
-  # Die Pull Requests prüft tests.yml. In die App kommen die Updates mit dem nächsten make android-release.
+  # Die Pull Requests prüfen tests.yml und android-start.yml (Start der App im Emulator).
   - package-ecosystem: "gradle"
     directory: "/android"
     schedule:

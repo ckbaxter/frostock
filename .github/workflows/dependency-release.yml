@@ -4,7 +4,8 @@ name: Abhängigkeits-Release
 # (Actions -> Abhängigkeits-Release -> Run workflow, Branch main). scripts/dependency_release.py prüft, ob sich
 # seit dem letzten Tag in app/, web/ und Dockerfile nur Abhängigkeiten geändert haben, erhöht die Patch-Version und
 # ergänzt den Changelog. Nach Tests und Starttest folgen Commit auf main, Tag und Image-Build (mit GitHub-Release).
-# Die Android-App, Test-Werkzeuge und reine Updates der GitHub Actions führen zu keinem Release.
+# Test-Werkzeuge und reine Updates der GitHub Actions führen zu keinem Release. Für die App gibt es
+# dependency-release-android.yml.
 #
 # Zwei Jobs: Die neuen Pakete laufen nur im Job "check", der nichts schreiben darf.
 #
@@ -43,7 +44,7 @@ jobs:
       - name: Python einrichten
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: "3.15"
 
       - name: Änderungen seit dem letzten Release ermitteln
         id: dep
