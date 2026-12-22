@@ -94,7 +94,7 @@ def add_entry(changelog, version, day, text):
     """Neuer Versionsabschnitt direkt unter einem leeren [Unreleased]."""
     m = re.search(r"^## \[Unreleased\][^\n]*\n(.*?)(?=^## \[|\Z)", changelog, re.M | re.S)
     if not m:
-        raise Skip("CHANGELOG.md hat keinen Abschnitt '## [Unreleased]'")
+        raise Skip("Der Changelog hat keinen Abschnitt '## [Unreleased]'")
     if m.group(1).strip():
         raise Skip("unter [Unreleased] stehen schon Einträge")
     entry = f"\n## [{version}] - {day}\n\n- {text}\n\n"

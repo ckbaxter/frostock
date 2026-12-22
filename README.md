@@ -34,7 +34,7 @@ Der Zugriff läuft über einen HTTPS-Proxy. Läuft er direkt auf dem Docker-Host
 ## Releases und Pakete
 
 - Server und Weboberfläche: Container-Image in der GitHub Container Registry (`ghcr.io/ckbaxter/frostock`) und GitHub-Release je Tag `vX.Y.Z`.
-- Updates von Abhängigkeiten schlägt Dependabot montags vor. Gemergte Server-Updates werden montagabends automatisch als Patch-Release veröffentlicht (Details in `docs/plan.md`).
+- Updates von Abhängigkeiten schlägt Dependabot montags vor. Gemergte Updates von Server und App werden montagabends automatisch als Patch-Release veröffentlicht (Details in `docs/plan.md`).
 - Android-App: signierte APK als Anhang am GitHub-Release je Tag `android-vX.Y.Z`, dazu `frostock-X.Y.Z.apk.sha256`.
 - Die App sucht selbst nach Updates (einmal am Tag oder unter Mehr → Updates). „Herunterladen“ öffnet die APK im Browser, installiert wird über den Paket-Installer von Android. Die App selbst hat kein Installationsrecht, damit Play Protect sie nicht als gefährlich einstuft.
 

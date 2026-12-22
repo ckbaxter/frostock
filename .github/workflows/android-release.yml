@@ -15,6 +15,7 @@ name: Android-App veröffentlichen
 on:
   push:
     tags: ["android-v*.*.*"]
+  workflow_dispatch: # Start durch dependency-release-android.yml, immer auf einem Tag
 
 permissions:
   contents: write
@@ -100,7 +101,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
             "frostock-${{ steps.ver.outputs.version }}.apk" \
             "frostock-${{ steps.ver.outputs.version }}.apk.sha256" \
             --title "Frostock für Android ${{ steps.ver.outputs.version }}" \

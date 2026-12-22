@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Technische Komponenten im Hintergrund wurden aktualisiert, unter anderem die Oberflächen-Bibliothek Compose und OkHttp 5 für die Verbindung zum Server.
+
 ## [1.4.2] - 2026-12-22
 
 - Abmelden: Das Gerät wird jetzt auch am Server abgemeldet, nicht nur in der App. Bestätigt der Server das nicht, weist die App darauf hin. Dafür braucht es die nächste Server-Version nach 1.2.7.
