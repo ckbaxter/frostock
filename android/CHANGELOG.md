@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-22
+
 - Abmelden: Das Gerät wird jetzt auch am Server abgemeldet, nicht nur in der App. Bestätigt der Server das nicht, weist die App darauf hin. Dafür braucht es die nächste Server-Version nach 1.2.7.
 - Beim Wechsel auf ein neues Handy wird die Anmeldung nicht mehr mit übertragen. Das neue Handy wird neu gekoppelt.
 - Kopplung: Die Server-Adresse muss mit `https://` beginnen.
