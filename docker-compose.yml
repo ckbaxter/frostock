@@ -12,6 +12,9 @@ services:
     environment:
       - FROSTOCK_DATA_DIR=/data
       - TZ=${TZ:-Europe/Berlin}
+      # App „Einkaufsliste“ (optional), siehe README
+      - EINKAUFSLISTE_URL=${EINKAUFSLISTE_URL:-}
+      - EINKAUFSLISTE_TOKEN=${EINKAUFSLISTE_TOKEN:-}
     # Härtung: Der Container schreibt nur nach /data.
     read_only: true
     tmpfs:

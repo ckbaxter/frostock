@@ -75,6 +75,11 @@ class Prefs(context: Context) {
         get() = sp.getLong(KEY_UPDATE_PROMPT, 0L)
         set(value) = sp.edit().putLong(KEY_UPDATE_PROMPT, value).apply()
 
+    /** Zuletzt gewählte Einkaufsliste, in der Abfrage hervorgehoben. */
+    var lastShoppingList: String?
+        get() = sp.getString(KEY_SHOPPING_LIST, null)
+        set(value) = sp.edit().putString(KEY_SHOPPING_LIST, value).apply()
+
     fun forget() {
         sp.edit().remove(KEY_TOKEN).apply()
     }
@@ -86,6 +91,7 @@ class Prefs(context: Context) {
         const val KEY_DENSITY = "density"
         const val KEY_THEME = "theme"
         const val KEY_ORDER = "freezer_order"
+        const val KEY_SHOPPING_LIST = "shopping_list"
         const val KEY_UPDATE_AUTO = "update_auto"
         const val KEY_UPDATE_CHECKED = "update_checked"
         const val KEY_UPDATE_FOUND = "update_found"

@@ -168,16 +168,17 @@ label.field > span { display: block; font-size: 14px; color: var(--muted); margi
 
 .empty-state { text-align: center; color: var(--muted); padding: 40px 12px; }
 
-/* ---------- Einkauf, Listen ---------- */
+/* ---------- Listen ---------- */
 
 .list { background: var(--card); border-radius: var(--radius); overflow: hidden; }
 .list .item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid #E2E8F0; min-height: 52px; }
 .list .item:first-child { border-top: 0; }
 .list .item .grow b { font-size: 15px; }
-.list .item.done .grow b { text-decoration: line-through; color: var(--muted); }
-.check { width: 26px; height: 26px; accent-color: var(--blue); }
 
 /* ---------- Dialoge und Hinweise ---------- */
+
+.shop-lists { display: grid; gap: 8px; }
+.shop-lists .btn { min-height: 48px; justify-content: center; }
 
 .dlg {
   border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 40px);

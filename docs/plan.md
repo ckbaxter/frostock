@@ -18,7 +18,7 @@ Dieses Dokument ist der Plan für die Umsetzung. Die Mockups liegen als Claude-A
 - Kategorien und Unterkategorien (zwei Ebenen), frei anlegbar, jede mit eigener Farbe
 - Warnungen "Bald fällig" und "Abgelaufen"
 - Suche und Filter, auch nach Kategorie (Unterkategorien inklusive, mehrere gleichzeitig), dazu die Schnellfilter "Bald fällig" und "Abgelaufen"
-- Einkaufsliste: Artikel, die entnommen wurden, landen auf Wunsch darauf
+- Einkaufsliste: Artikel, die entnommen oder gelöscht wurden, landen auf Wunsch auf einer Liste der App [Einkaufsliste](https://github.com/ckbaxter/einkaufsliste)
 - Anzeige: Artikel als farbige Pillen, die in Zeilen umbrechen. Ein Schalter in den Einstellungen wechselt zwischen dicht und großzügig.
 - Export und Import als JSON (Frizor hat keinen Export; die Daten werden von Hand übertragen)
 - Deutsch
@@ -57,7 +57,6 @@ Technik (bestätigt): Python mit FastAPI, ausgeliefert mit uvicorn (andere Proje
 | article | Name, Packungen, Gramm, Portionen, eingefroren am, Haltbarkeit bis, Notiz, Foto, Fach |
 | article_category | Verknüpfung Artikel ↔ Kategorie (mehrere möglich) |
 | movement | Verlauf: Entnahme, Einlagerung, Umbuchen, mit Zeitpunkt |
-| shopping_item | Einkaufsliste |
 | device | Gerätename und Token-Hash (nie der Klartext-Token) |
 
 Die Farbe eines Artikels folgt seiner Unterkategorie, sonst seiner Hauptkategorie. Textfarben auf den Farbflächen werden automatisch auf Kontrast geprüft, und Farbe trägt nie allein Information (zusätzlich Text oder Symbol).
@@ -69,7 +68,7 @@ Alle Pfade unter `/api/v1`. Antworten als JSON, Änderungen mit Versionsnummer.
 - `freezers`, `compartments`: lesen und anlegen, umbenennen
 - `articles`: Liste mit Filtern (`q`, `category`, `soon`, `expired`, `freezer`), anlegen, ändern, Menge anpassen, umbuchen, entnehmen
 - `categories`: lesen, anlegen, ändern, löschen
-- `shopping`: Einkaufsliste
+- `shopping-lists`: Listen der App Einkaufsliste lesen, Artikel daraufsetzen
 - `export`, `import`: JSON, mit Versionsnummer des Formats
 - `events`: Server-Sent Events für Live-Updates
 - `devices`: Gerät koppeln und Token widerrufen

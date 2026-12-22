@@ -99,6 +99,7 @@ class AdjustIn(Base):
     version: Version
     field: Literal["packs", "grams", "portions"]
     delta: int = Field(ge=-9999, le=9999)
+    # Ohne Wirkung. Android-Apps bis 1.4 schicken es noch mit und bekämen sonst beim Entnehmen einen Fehler.
     add_to_shopping: bool = False
 
 
@@ -108,16 +109,8 @@ class MoveIn(Base):
 
 
 # Einkauf, Einstellungen, Geräte
-class ShoppingIn(Base):
+class ShoppingListItemIn(Base):
     name: Name80
-    note: str | None = Field(default=None, max_length=200)
-
-
-class ShoppingPatch(Base):
-    version: Version
-    name: Name80 | None = None
-    note: str | None = Field(default=None, max_length=200)
-    done: bool | None = None
 
 
 class SettingsPatch(Base):
@@ -183,12 +176,6 @@ class ImportArticle(ImportRecord):
     category_ids: list[ImportId] = Field(default_factory=list)
 
 
-class ImportShopping(ImportRecord):
-    name: Name80
-    note: str | None = Field(default=None, max_length=200)
-    done: bool = False
-
-
 class ImportMovement(ImportBase):
     id: ImportId
     article_id: ImportId | None = None
@@ -212,5 +199,4 @@ class ImportFile(ImportBase):
     compartments: list[ImportCompartment] = Field(default_factory=list)
     categories: list[ImportCategory] = Field(default_factory=list)
     articles: list[ImportArticle] = Field(default_factory=list)
-    shopping_items: list[ImportShopping] = Field(default_factory=list)
     movements: list[ImportMovement] = Field(default_factory=list)

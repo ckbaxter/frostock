@@ -6,7 +6,6 @@
 const KEYS = { token: "frostock.token", device: "frostock.deviceId", density: "frostock.density", order: "frostock.freezerOrder" };
 const VIEWS = {
   bestand: { label: "Bestand", icon: "❄" },
-  einkauf: { label: "Einkauf", icon: "🛒" },
   kategorien: { label: "Kategorien", icon: "🏷" },
   mehr: { label: "Mehr", icon: "☰" },
 };
@@ -26,7 +25,6 @@ const state = {
   compartments: new Map(),
   categories: new Map(),
   articles: new Map(),
-  shopping: new Map(),
   health: null,
 };
 const ui = {
@@ -187,6 +185,57 @@ async function write(action, successMessage) {
   }
 }
 
+/* ---------- Einkaufsliste (eigene App, optional) ---------- */
+
+const shopping = { queue: [], timer: null, open: false };
+
+/* Nach dem Entnehmen fragen, auf welche Einkaufsliste der Artikel soll. Kurz warten, damit mehrmaliges Entnehmen
+   hintereinander nur eine Frage auslöst. Entnommen ist der Artikel da schon, unabhängig von der Antwort. */
+function askShoppingList(name, delay = 1200) {
+  if (!shopping.queue.includes(name)) shopping.queue.push(name);
+  clearTimeout(shopping.timer);
+  shopping.timer = setTimeout(showShoppingDialog, delay);
+}
+
+async function showShoppingDialog() {
+  if (shopping.open || !shopping.queue.length) return;
+  shopping.open = true;
+  const name = shopping.queue.shift();
+  try {
+    const { enabled, lists } = await api("GET", "/shopping-lists");
+    if (enabled && lists.length) await chooseShoppingList(name, lists);
+  } catch (err) {
+    if (err.status !== 401) toast(`„${name}“ steht nicht auf der Einkaufsliste. ${err instanceof ApiError ? err.message : "Keine Verbindung zum Server."}`);
+  } finally {
+    shopping.open = false;
+    showShoppingDialog();
+  }
+}
+
+/* Eigener Dialog, weil das Detailblatt des Artikels darunter offen bleiben kann */
+async function chooseShoppingList(name, lists) {
+  const last = localStorage.getItem("frostock.shoppingList");
+  const dlg = document.createElement("dialog");
+  dlg.className = "dlg";
+  dlg.innerHTML = `
+    <form method="dialog">
+      <div class="dlg-head"><h3>Auf die Einkaufsliste?</h3></div>
+      <div class="dlg-body"><p style="margin-top:0">Auf welche Liste soll „${esc(name)}“?</p>
+        <div class="shop-lists">${lists.map((l) => `<button class="btn ${l.id === last ? "primary" : ""}" value="${esc(l.id)}">${esc(l.name)}</button>`).join("")}</div></div>
+      <div class="dlg-foot"><button class="btn" value="">Auf keine</button></div>
+    </form>`;
+  document.body.append(dlg);
+  (dlg.querySelector(".primary") || dlg.querySelector("button")).autofocus = true;
+  dlg.showModal();
+  await new Promise((resolve) => dlg.addEventListener("close", resolve, { once: true }));
+  const list = lists.find((l) => l.id === dlg.returnValue);
+  dlg.remove();
+  if (!list) return;
+  localStorage.setItem("frostock.shoppingList", list.id);
+  await api("POST", `/shopping-lists/${encodeURIComponent(list.id)}/items`, { name });
+  toast(`„${name}“ steht jetzt auf der Liste ${list.name}.`);
+}
+
 /* ---------- Synchronisation ---------- */
 
 function merge(map, items) {
@@ -197,7 +246,7 @@ function merge(map, items) {
 }
 
 function clearState() {
-  for (const key of ["freezers", "compartments", "categories", "articles", "shopping"]) state[key].clear();
+  for (const key of ["freezers", "compartments", "categories", "articles"]) state[key].clear();
 }
 
 async function sync() {
@@ -216,7 +265,6 @@ async function sync() {
     merge(state.compartments, data.compartments);
     merge(state.categories, data.categories);
     merge(state.articles, data.articles);
-    merge(state.shopping, data.shoppingItems);
     state.settings = data.settings || state.settings;
     if (ui.freezerId !== ALL && (!ui.freezerId || !state.freezers.has(ui.freezerId))) {
       ui.freezerId = ALL;
@@ -329,14 +377,14 @@ function renderSidebar() {
     <div class="label">Gefrierschränke</div>
     ${allButton}${freezerButtons || '<span class="muted" style="color:#cbd5e1;padding:8px">Noch keiner angelegt</span>'}
     <div class="label">Übersicht</div>
-    ${["bestand", "einkauf", "kategorien", "mehr"].map((v) => `
+    ${["bestand", "kategorien", "mehr"].map((v) => `
       <button data-nav="${v}" ${ui.view === v ? 'aria-current="page"' : ""}>
-        <span>${VIEWS[v].label}</span>${v === "einkauf" ? `<span class="count">${openShopping()}</span>` : ""}
+        <span>${VIEWS[v].label}</span>
       </button>`).join("")}`;
 }
 
 function renderBottomNav() {
-  $("#bottomnav").innerHTML = ["bestand", "einkauf", "kategorien", "mehr"].map((v) => `
+  $("#bottomnav").innerHTML = ["bestand", "kategorien", "mehr"].map((v) => `
     <button data-nav="${v}" ${ui.view === v ? 'aria-current="page"' : ""}>
       <span class="ico">${VIEWS[v].icon}</span><span>${VIEWS[v].label}</span>
     </button>`).join("");
@@ -352,15 +400,10 @@ function renderTopbar() {
     : `<h1>${VIEWS[ui.view].label}</h1>`;
 }
 
-function openShopping() {
-  return [...state.shopping.values()].filter((s) => !s.done).length;
-}
-
 /* ---------- Anzeige: Ansichten ---------- */
 
 function viewHtml() {
   if (ui.view === "bestand") return viewBestand();
-  if (ui.view === "einkauf") return viewEinkauf();
   if (ui.view === "kategorien") return viewKategorien();
   return viewMehr();
 }
@@ -498,23 +541,6 @@ function pill(a, withPlace = false) {
   const text = /^#[0-9a-f]{6}$/i.test(a.textColor || "") ? a.textColor : "#FFFFFF";
   return `<button class="${cls}" style="--c:${color};--t:${empty ? "#64748B" : text}" data-article="${a.id}">
     <span class="nm">${esc(a.name)}</span><span class="meta">${esc(meta)}</span>${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="st">${st}</span></button>`;
-}
-
-function viewEinkauf() {
-  const items = [...state.shopping.values()].sort((a, b) => Number(a.done) - Number(b.done) || sortByName(a, b));
-  return `
-    <form class="card" data-form="shop-add" style="display:flex;gap:8px">
-      <input type="text" name="name" placeholder="Was fehlt? z. B. Erbsen" maxlength="80" required class="grow" aria-label="Artikel für die Einkaufsliste">
-      <button class="btn primary" type="submit">Hinzufügen</button>
-    </form>
-    <div class="list">
-      ${items.length ? items.map((s) => `
-        <div class="item ${s.done ? "done" : ""}">
-          <input class="check" type="checkbox" data-shop-toggle="${s.id}" ${s.done ? "checked" : ""} aria-label="Erledigt">
-          <div class="grow"><b>${esc(s.name)}</b>${s.note ? `<div class="muted">${esc(s.note)}</div>` : ""}</div>
-          <button class="btn small danger" data-shop-del="${s.id}" aria-label="Entfernen">×</button>
-        </div>`).join("") : '<div class="empty-state">Die Einkaufsliste ist leer.</div>'}
-    </div>`;
 }
 
 function viewKategorien() {
@@ -752,7 +778,6 @@ function articleDetailHtml(a) {
       <input type="number" name="grams" min="0" max="100000" inputmode="numeric" placeholder="–" value="${a.grams ?? ""}" style="width:120px">
       <button type="submit">Übernehmen</button>
     </form>
-    <label class="row" style="margin:8px 0 12px;font-size:14px"><input type="checkbox" data-shop-on-take ${localStorage.getItem("frostock.shopOnTake") === "1" ? "checked" : ""}> Beim Entnehmen auf die Einkaufsliste setzen</label>
     <div class="card" style="margin:0 0 12px">
       <b>Umbuchen</b> <span class="muted" style="font-size:13px">Ziel-Fach antippen</span>
       ${orderedFreezers().map((f) => `
@@ -899,11 +924,8 @@ document.addEventListener("click", async (event) => {
       const [id, field, delta] = d.adj.split("|");
       const a = state.articles.get(id);
       if (!a) return;
-      const shop = $("[data-shop-on-take]")?.checked ?? false;
-      localStorage.setItem("frostock.shopOnTake", shop ? "1" : "0");
-      await write(() => api("POST", `/articles/${id}/adjust`, {
-        field, delta: Number(delta), version: a.version, addToShopping: shop && field === "packs" && Number(delta) < 0,
-      }));
+      await write(() => api("POST", `/articles/${id}/adjust`, { field, delta: Number(delta), version: a.version }));
+      if (field === "packs" && Number(delta) < 0 && a.packs > 0) askShoppingList(a.name);
       return;
     }
     if (d.move) {
@@ -918,6 +940,7 @@ document.addEventListener("click", async (event) => {
       if (!a || !confirm(`„${a.name}“ wirklich löschen? Der Eintrag bleibt im Verlauf sichtbar.`)) return;
       await write(() => api("DELETE", `/articles/${a.id}?version=${a.version}`), "Gelöscht.");
       closeDialog();
+      askShoppingList(a.name, 0);
       return;
     }
     if (d.catToggle !== undefined && t.hasAttribute("data-cat-toggle")) {
@@ -931,11 +954,6 @@ document.addEventListener("click", async (event) => {
       if (!c || !confirm(`Kategorie „${c.name}“ löschen? Artikel behalten ihre übrigen Kategorien.`)) return;
       await write(() => api("DELETE", `/categories/${c.id}?version=${c.version}`), "Kategorie gelöscht.");
       closeDialog();
-      return;
-    }
-    if (d.shopDel) {
-      const s = state.shopping.get(d.shopDel);
-      if (s) await write(() => api("DELETE", `/shopping/${s.id}?version=${s.version}`));
       return;
     }
     if (d.density) {
@@ -994,11 +1012,6 @@ document.addEventListener("click", async (event) => {
 document.addEventListener("change", async (event) => {
   const el = event.target;
   try {
-    if (el.matches("[data-shop-toggle]")) {
-      const s = state.shopping.get(el.dataset.shopToggle);
-      if (s) await write(() => api("PATCH", `/shopping/${s.id}`, { version: s.version, done: el.checked }));
-      return;
-    }
     if (el.matches("[data-cat-filter]")) {
       const id = el.dataset.catFilter;
       if (el.checked) ui.categories.add(id); else ui.categories.delete(id);
@@ -1037,6 +1050,7 @@ document.addEventListener("change", async (event) => {
   input.blur();
   try {
     await write(() => api("PATCH", `/articles/${id}`, { version: a.version, [field]: value }), "Gespeichert.");
+    if (field === "packs" && value < a.packs) askShoppingList(a.name);
   } catch (err) {
     // Meldung kommt aus write()
   }
@@ -1069,13 +1083,6 @@ document.addEventListener("submit", async (event) => {
       localStorage.setItem(KEYS.token, data.token);
       localStorage.setItem(KEYS.device, data.deviceId);
       await start();
-      return;
-    }
-    if (kind === "shop-add") {
-      const name = String(fd.get("name") || "").trim();
-      if (!name) return;
-      await write(() => api("POST", "/shopping", { name }));
-      form.reset();
       return;
     }
     if (kind === "soon") {

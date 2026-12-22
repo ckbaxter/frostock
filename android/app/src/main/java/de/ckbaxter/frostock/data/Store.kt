@@ -18,7 +18,6 @@ data class State(
     val compartments: List<Compartment> = emptyList(),
     val categories: List<Category> = emptyList(),
     val articles: List<Article> = emptyList(),
-    val shopping: List<ShoppingItem> = emptyList(),
     val soonDays: Int = 30,
     val loaded: Boolean = false,
 )
@@ -55,7 +54,6 @@ class Store(private val api: Api) {
     private val compartments = linkedMapOf<String, Compartment>()
     private val categories = linkedMapOf<String, Category>()
     private val articles = linkedMapOf<String, Article>()
-    private val shopping = linkedMapOf<String, ShoppingItem>()
     private var soonDays = 30
 
     private val _state = MutableStateFlow(State())
@@ -95,7 +93,6 @@ class Store(private val api: Api) {
         r.compartments.merge(compartments)
         r.categories.merge(categories)
         r.articles.merge(articles)
-        r.shoppingItems.merge(shopping)
         soonDays = r.settings.soonDays
         cursor = r.cursor
         epoch = r.epoch
@@ -107,7 +104,7 @@ class Store(private val api: Api) {
     }
 
     private fun clearAll() {
-        freezers.clear(); compartments.clear(); categories.clear(); articles.clear(); shopping.clear()
+        freezers.clear(); compartments.clear(); categories.clear(); articles.clear()
         cursor = 0; epoch = null
     }
 
@@ -117,7 +114,6 @@ class Store(private val api: Api) {
             compartments = compartments.values.sortedWith(compareBy<Compartment>({ it.freezerId }, { it.number })),
             categories = categories.values.sortedWith(compareBy<Category>({ it.parentId != null }, { it.sortOrder }, { it.name })),
             articles = articles.values.toList(),
-            shopping = shopping.values.sortedWith(compareBy<ShoppingItem>({ it.done }, { it.name })),
             soonDays = soonDays,
             loaded = true,
         )
@@ -172,12 +168,11 @@ class Store(private val api: Api) {
         })
     }
 
-    suspend fun adjust(a: Article, field: String, delta: Int, addToShopping: Boolean) = write {
+    suspend fun adjust(a: Article, field: String, delta: Int) = write {
         api.post("/articles/${a.id}/adjust", buildJsonObject {
             put("field", field)
             put("delta", delta)
             put("version", a.version)
-            put("addToShopping", addToShopping)
         })
     }
 
@@ -249,20 +244,6 @@ class Store(private val api: Api) {
 
     suspend fun deleteCategory(c: Category) = write {
         api.delete("/categories/${c.id}", listOf("version" to c.version.toString()))
-    }
-
-    // --- Einkauf ---
-
-    suspend fun addShopping(name: String) = write {
-        api.post("/shopping", buildJsonObject { put("name", name) })
-    }
-
-    suspend fun setShoppingDone(item: ShoppingItem, done: Boolean) = write {
-        api.patch("/shopping/${item.id}", buildJsonObject { put("version", item.version); put("done", done) })
-    }
-
-    suspend fun deleteShopping(item: ShoppingItem) = write {
-        api.delete("/shopping/${item.id}", listOf("version" to item.version.toString()))
     }
 
     // --- Einstellungen ---

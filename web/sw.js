@@ -1,6 +1,6 @@
 // Service Worker: hält nur die Oberfläche (HTML, CSS, JS, Icons) bereit. Daten kommen immer frisch vom Server,
 // die API wird nie zwischengespeichert.
-const CACHE = "frostock-shell-v6";
+const CACHE = "frostock-shell-v7";
 const SHELL = [
   "/",
   "/index.html",
