@@ -20,13 +20,12 @@ updates:
         update-types: ["minor", "patch"]
 
   # Basis-Image im Dockerfile (python:3.13-slim)
+  # Ohne Wartezeit: Das Tag wird laufend neu gebaut und wäre dadurch fast nie 7 Tage alt.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    cooldown:
-      default-days: 7
     commit-message:
       prefix: "deps"
 
