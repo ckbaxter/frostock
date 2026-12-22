@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.2.8] - 2026-12-22
+
 - Fälligkeit bleibt aktuell: „Bald fällig“ und „Abgelaufen“ werden auch in dauerhaft geöffneten Apps nach Mitternacht neu berechnet, ebenso sofort nach dem Ändern der Warnschwelle. Eine geänderte Kategoriefarbe erscheint sofort an den Artikeln.
 - Import: Die Datei wird vollständig geprüft, bevor etwas ersetzt wird. Bei einem Fehler nennt die Meldung die Stelle (z. B. „Artikel Nr. 3, Feld bestBefore“), und der Bestand bleibt unverändert. Bisher konnte ein falsches Datum den Abgleich aller Geräte lahmlegen.
 - Sicherheit: Größenlimit für Anfragen (64 KB, für den Import 32 MB und nur mit Anmeldung), Sicherheits-Header mit Content-Security-Policy, Gerätenamen im Verlauf werden als Text ausgegeben.
