@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-22
+
 - Technische Komponenten im Hintergrund wurden aktualisiert, unter anderem die Oberflächen-Bibliothek Compose und OkHttp 5 für die Verbindung zum Server.
 
 ## [1.4.2] - 2026-12-22
