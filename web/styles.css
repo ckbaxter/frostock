@@ -156,6 +156,13 @@ label.field > span { display: block; font-size: 14px; color: var(--muted); margi
 .pill.expired .st { background: #FFFFFF; color: var(--expired); }
 .pill.empty { background: #fff; color: var(--muted); border: 1px dashed var(--line); }
 .pill.empty .st { background: #F1F5F9; color: var(--muted); }
+/* Suche: das älteste Exemplar eines Artikels in mehreren Fächern */
+.pill.oldest { position: relative; margin: 10px 6px 0 0; outline: 2px solid var(--ink); outline-offset: 2px; }
+.pill .age { font-weight: 700; }
+.pill .old-tag {
+  position: absolute; top: -10px; right: -8px; background: var(--ink); color: #FFFFFF;
+  font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 1px 6px; border-radius: 6px;
+}
 
 .dicht .pill { padding: 4px 8px; }
 .dicht .pill .nm { font-size: 13px; }

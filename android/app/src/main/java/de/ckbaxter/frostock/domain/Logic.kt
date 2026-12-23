@@ -104,3 +104,29 @@ fun matchesCategoryFilter(
         id in selected || parentOf[id]?.let { it in selected } == true
     }
 }
+
+/** Ein Artikel für den Vergleich gleicher Namen in der Suche. [frozenOn] ist das Einfrierdatum im ISO-Format (JJJJ-MM-TT). */
+data class Copy(val id: String, val name: String, val compartmentId: String, val frozenOn: String)
+
+/**
+ * Artikel gleichen Namens (ohne Groß- und Kleinschreibung, Leerzeichen am Rand egal), die in mindestens zwei Fächern liegen.
+ * Liefert je Name die IDs der ältesten Exemplare; bei gleichem Einfrierdatum alle davon.
+ */
+fun oldestCopyIds(copies: List<Copy>): Set<String> {
+    val ids = mutableSetOf<String>()
+    copies.groupBy { it.name.trim().lowercase() }.values.forEach { group ->
+        if (group.map { it.compartmentId }.distinct().size < 2) return@forEach
+        val oldest = group.minOf { it.frozenOn }
+        group.filter { it.frozenOn == oldest }.forEach { ids += it.id }
+    }
+    return ids
+}
+
+private val GERMAN_DAY_MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.")
+
+/** Zeile je Treffer bei der Suche, z. B. „seit 27.09. · 87 Tage“. Leer, wenn das Datum unlesbar ist. */
+fun copyAgeLine(frozenOn: String, today: LocalDate): String {
+    val frozen = runCatching { LocalDate.parse(frozenOn) }.getOrNull() ?: return ""
+    val days = ChronoUnit.DAYS.between(frozen, today).toInt()
+    return "seit ${frozen.format(GERMAN_DAY_MONTH)} · $days ${if (days == 1) "Tag" else "Tage"}"
+}

@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Suche: Hat ein Artikel Exemplare in mehreren Fächern, ist das älteste markiert („Älteste“). Jede Zeile zeigt bei der Suche das Alter („seit 27.09. · 87 Tage“). Gilt in der Weboberfläche und in der Android-App.
+
 ## [1.3.0] - 2026-12-22
 
 - Einkaufsliste: Frostock hat keine eigene Einkaufsliste mehr. Nach dem Entnehmen oder Löschen fragt es, auf welche Liste der App „Einkaufsliste“ der Artikel soll („Auf keine“ geht immer). Einrichten mit `EINKAUFSLISTE_URL` und `EINKAUFSLISTE_TOKEN` in der `.env`, ohne diese Angaben entfällt die Frage.

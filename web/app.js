@@ -446,6 +446,34 @@ function matchingArticles({ ignoreStatus = false, ignoreFreezer = false } = {}) 
   });
 }
 
+/* Suche: Artikel gleichen Namens in mindestens zwei Fächern. Liefert je Name die IDs der ältesten Exemplare. */
+function oldestCopyIds(list) {
+  const byName = new Map();
+  for (const a of list) {
+    const key = a.name.trim().toLowerCase();
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(a);
+  }
+  const ids = new Set();
+  for (const group of byName.values()) {
+    if (new Set(group.map((a) => a.compartmentId)).size < 2) continue;
+    const oldest = group.map((a) => a.frozenOn).sort()[0];
+    for (const a of group) if (a.frozenOn === oldest) ids.add(a.id);
+  }
+  return ids;
+}
+
+/* Zeile je Treffer bei der Suche, z. B. „seit 27.09. · 87 Tage“. Leer, wenn das Datum unlesbar ist. */
+function copyAgeLine(iso) {
+  const days = Math.round((Date.parse(`${todayIso()}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / 86400000);
+  if (!Number.isFinite(days)) return "";
+  const [, m, d] = iso.split("-");
+  return `seit ${d}.${m}. · ${days} ${days === 1 ? "Tag" : "Tage"}`;
+}
+
+/* IDs der ältesten Exemplare für die aktuelle Suche; wird in viewBestand gesetzt, bevor die Pillen entstehen. */
+let oldestIds = new Set();
+
 /* Bestand: Tab „Gesamt“ zeigt alle Gefrierschränke (nach Gefrierschrank oder Kategorie gruppiert), die anderen Tabs je einen. */
 function viewBestand() {
   if (!state.freezers.size) {
@@ -463,6 +491,7 @@ function viewBestand() {
   const chip = (key, label, n, cls = "") => `
     <button class="chip ${cls}" aria-pressed="${ui.status === key}" data-status="${key}">${label}<span class="n">${n}</span></button>`;
   const articles = matchingArticles();
+  oldestIds = ui.q.trim() ? oldestCopyIds(articles) : new Set();
   const plus = (c) => `<button class="btn small plus" data-new-in="${c.id}" aria-label="Artikel in Fach ${c.number} hinzufügen">+</button>`;
   const compBlock = (c, items, title = `Fach ${c.number}`) => `
       <div class="comp">
@@ -536,11 +565,14 @@ function pill(a, withPlace = false) {
   const st = empty ? "leer" : a.status === "expired" ? "abgel." : a.status === "soon" ? `${a.daysLeft} T` : "OK";
   const meta = [`${a.packs} Pkg`, a.grams ? `${a.grams} g` : null, a.portions ? `${a.portions} Port.` : null]
     .filter(Boolean).join(" · ");
-  const cls = ["pill", empty ? "empty" : "", a.status === "expired" ? "expired" : ""].join(" ").trim();
+  const searching = Boolean(ui.q.trim());
+  const oldest = oldestIds.has(a.id);
+  const age = searching ? copyAgeLine(a.frozenOn) : "";
+  const cls = ["pill", empty ? "empty" : "", a.status === "expired" ? "expired" : "", oldest ? "oldest" : ""].join(" ").trim();
   const color = safeColor(a.color);
   const text = /^#[0-9a-f]{6}$/i.test(a.textColor || "") ? a.textColor : "#FFFFFF";
   return `<button class="${cls}" style="--c:${color};--t:${empty ? "#64748B" : text}" data-article="${a.id}">
-    <span class="nm">${esc(a.name)}</span><span class="meta">${esc(meta)}</span>${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="st">${st}</span></button>`;
+    <span class="nm">${esc(a.name)}</span><span class="meta">${esc(meta)}</span>${age ? `<span class="meta age">${esc(age)}</span>` : ""}${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="st">${st}</span>${oldest ? `<span class="old-tag">Älteste</span>` : ""}</button>`;
 }
 
 function viewKategorien() {
