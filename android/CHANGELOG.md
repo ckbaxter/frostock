@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-23
+
 - Artikel anlegen und bearbeiten: Packungen und Portionen haben jetzt −1/+1 wie im Detailblatt. Die Zahl lässt sich weiter direkt eintippen. Portionen bleiben leer, bis du sie angibst.
 
 ## [1.5.2] - 2026-12-23
