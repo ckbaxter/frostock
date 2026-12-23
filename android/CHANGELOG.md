@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-23
+
 - Die App ist deutlich kleiner: Ungenutzter Code der Bibliotheken wird beim Bauen entfernt.
 
 ## [1.5.1] - 2026-12-23
