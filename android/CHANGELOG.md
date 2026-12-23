@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
 - Meldungen erscheinen jetzt über dem Detailblatt und den Dialogen. Bisher lagen sie dahinter: Schlug Bearbeiten, Löschen oder Umbuchen fehl (z. B. ohne Verbindung zum Server), sah es aus, als passiere nichts.
 - Artikel bearbeiten: Fehler stehen fest oben im Formular. Wurde der Artikel inzwischen woanders geändert, klappt das Speichern jetzt beim zweiten Versuch. Bisher schlug es immer wieder fehl.
 - Während des Speicherns und Löschens zeigt der Knopf „Speichert …“ bzw. „Löscht …“.
