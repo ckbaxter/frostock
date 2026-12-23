@@ -232,8 +232,35 @@ async function chooseShoppingList(name, lists) {
   dlg.remove();
   if (!list) return;
   localStorage.setItem("frostock.shoppingList", list.id);
-  await api("POST", `/shopping-lists/${encodeURIComponent(list.id)}/items`, { name });
-  toast(`„${name}“ steht jetzt auf der Liste ${list.name}.`);
+  const path = `/shopping-lists/${encodeURIComponent(list.id)}/items`;
+  const answer = await api("POST", path, { name });
+  if (!answer?.alreadyOpen) toast(`„${name}“ steht jetzt auf der Liste ${list.name}.`);
+  else if (!answer.increasedQuantity) toast(`„${name}“ steht schon auf der Liste ${list.name} (${answer.quantity}).`);
+  else if (await askIncrease(name, list, answer)) {
+    try {
+      await api("POST", path, { name, quantity: answer.increasedQuantity });
+      toast(`„${name}“ steht jetzt mit ${answer.increasedQuantity} auf der Liste ${list.name}.`);
+    } catch (err) {
+      if (err.status !== 401) toast(`Die Menge von „${name}“ wurde nicht erhöht. ${err instanceof ApiError ? err.message : "Keine Verbindung zum Server."}`);
+    }
+  }
+}
+
+/* Der Artikel steht schon offen auf der Liste: Menge erhöhen oder so lassen? */
+async function askIncrease(name, list, { quantity, increasedQuantity }) {
+  const dlg = document.createElement("dialog");
+  dlg.className = "dlg";
+  dlg.innerHTML = `
+    <form method="dialog">
+      <div class="dlg-head"><h3>Menge erhöhen?</h3></div>
+      <div class="dlg-body"><p style="margin:0">„${esc(name)}“ steht schon auf der Liste ${esc(list.name)}${quantity ? ` (${esc(quantity)})` : ""}.</p></div>
+      <div class="dlg-foot"><button class="btn" value="" autofocus>So lassen</button><button class="btn primary" value="yes">Auf ${esc(increasedQuantity)} erhöhen</button></div>
+    </form>`;
+  document.body.append(dlg);
+  dlg.showModal();
+  await new Promise((resolve) => dlg.addEventListener("close", resolve, { once: true }));
+  dlg.remove();
+  return dlg.returnValue === "yes";
 }
 
 /* ---------- Synchronisation ---------- */

@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Einkaufsliste: Steht ein entnommener oder gelöschter Artikel schon auf der gewählten Einkaufsliste, fragt die App, ob die Menge erhöht werden soll (z. B. auf 2×). Bei Mengen wie „250 g“ kommt nur ein Hinweis. Dafür braucht es die nächste Server-Version nach 1.3.1 und die nächste Version der Einkaufsliste nach 0.1.0.
+
 ## [1.5.3] - 2026-12-23
 
 - Artikel anlegen und bearbeiten: Packungen und Portionen haben jetzt −1/+1 wie im Detailblatt. Die Zahl lässt sich weiter direkt eintippen. Portionen bleiben leer, bis du sie angibst.

@@ -109,9 +109,13 @@ Frostock hat keine eigene Einkaufsliste mehr, sondern setzt Artikel auf Wunsch a
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/shopping-lists` | `{"enabled": true, "lists": [{"id": "…", "name": "Rewe"}]}`. Ohne Einrichtung `enabled: false` |
-| POST | `/shopping-lists/{id}/items` | `{"name": "Lasagne"}` auf die Liste setzen. Steht der Artikel schon darauf, passiert nichts |
+| POST | `/shopping-lists/{id}/items` | `{"name": "Lasagne", "quantity": null}` auf die Liste setzen → `{"alreadyOpen": true, "quantity": null, "increasedQuantity": "2×"}`. Steht der Artikel schon offen darauf, ändert sich ohne `quantity` nichts |
 
-Nach dem Entnehmen (weniger Packungen) und nach dem Löschen fragt der Client, auf welche Liste der Artikel soll, „Auf keine“ ist immer möglich. Entnommen ist er zu diesem Zeitpunkt schon. Ist die Einkaufsliste nicht erreichbar (`502` nach höchstens 3 Sekunden), erscheint nur ein Hinweis.
+Nach dem Entnehmen (weniger Packungen) und nach dem Löschen fragt der Client, auf welche Liste der Artikel soll, „Auf keine“ ist immer möglich. Entnommen ist er zu diesem Zeitpunkt schon.
+
+Ist `alreadyOpen` true, fragt der Client, ob die Menge auf `increasedQuantity` steigen soll, und schickt bei Ja dieselbe Anfrage mit dieser `quantity`. `increasedQuantity` ist null, wenn sich die Menge nicht zählen lässt (z. B. „250 g“). Dann erscheint nur ein Hinweis, dass der Artikel schon auf der Liste steht. `alreadyOpen` braucht die nächste Version der Einkaufsliste nach 0.1.0, bei älteren ist es immer false.
+
+Ist die Einkaufsliste nicht erreichbar (`502` nach höchstens 3 Sekunden), erscheint nur ein Hinweis.
 
 ### Einstellungen
 
