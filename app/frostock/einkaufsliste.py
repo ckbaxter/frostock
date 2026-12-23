@@ -9,6 +9,7 @@ from __future__ import annotations
 import http.client
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
 
@@ -57,7 +58,36 @@ def lists() -> dict:
     return {"enabled": True, "lists": [{"id": s["id"], "name": s["name"]} for s in _call("GET", "/stores")]}
 
 
-def add(list_id: str, name: str) -> None:
+# Zählbare Einheiten mit ihrer Mehrzahl, wie die Einkaufsliste sie beim Eintippen erkennt
+_COUNTABLE = {"stk": "stk", "stück": "stück", "st": "st", "pck": "pck", "pkg": "pkg", "päckchen": "päckchen",
+              "bund": "bund", "becher": "becher", "beutel": "beutel", "packung": "packungen", "dose": "dosen",
+              "flasche": "flaschen", "glas": "gläser", "kiste": "kisten", "kasten": "kästen", "tüte": "tüten",
+              "rolle": "rollen"}
+
+
+def increased(quantity: str | None) -> str | None:
+    """Menge um eins erhöht: nichts → 2×, 2× → 3×, 1 Dose → 2 Dosen. None bei allem Unzählbaren wie „250 g“."""
+    match = re.fullmatch(r"([0-9]{1,3})\s*(\D*)", (quantity or "1").strip())
+    if match is None:
+        return None
+    number, unit = int(match[1]) + 1, match[2].strip()
+    key = unit.lower()
+    if key in ("", "×", "x", "mal"):
+        return f"{number}×"
+    if key in _COUNTABLE.values():
+        return f"{number} {unit}"
+    if key in _COUNTABLE:
+        plural = _COUNTABLE[key]
+        return f"{number} {plural.capitalize() if unit[0].isupper() else plural}"
+    return None
+
+
+def add(list_id: str, name: str, quantity: str | None = None) -> dict:
+    """Artikel auf die Liste setzen. Stand er schon offen darauf, bleibt er unverändert, außer quantity ist angegeben."""
     if not enabled():
         raise ApiError(404, "not_found", "Die Einkaufsliste ist nicht eingerichtet.")
-    _call("POST", "/items", {"storeId": list_id, "name": name})
+    item = _call("POST", "/items", {"storeId": list_id, "name": name, **({"quantity": quantity} if quantity else {})})
+    # Eine ältere Einkaufsliste schickt alreadyOpen nicht mit, dann entfällt die Nachfrage
+    already_open, current = bool(item.get("alreadyOpen")), item.get("quantity")
+    return {"alreadyOpen": already_open, "quantity": current,
+            "increasedQuantity": increased(current) if already_open else None}

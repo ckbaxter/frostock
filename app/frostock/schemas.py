@@ -111,6 +111,7 @@ class MoveIn(Base):
 # Einkauf, Einstellungen, Geräte
 class ShoppingListItemIn(Base):
     name: Name80
+    quantity: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)] | None = None
 
 
 class SettingsPatch(Base):

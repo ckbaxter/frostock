@@ -20,12 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-/** Fragt nach dem Entnehmen oder Löschen, auf welche Einkaufsliste der Artikel soll. */
+/** Fragt nach dem Entnehmen oder Löschen, auf welche Einkaufsliste der Artikel soll, und bei Bedarf nach der Menge. */
 @Composable
 fun ShoppingHost() {
     val context = LocalContext.current
     val shopping = LocalContainer.current.shopping
     val question by shopping.question.collectAsState()
+    val increase by shopping.increase.collectAsState()
     val message by shopping.message.collectAsState()
 
     LaunchedEffect(message) {
@@ -34,6 +35,21 @@ fun ShoppingHost() {
             Toast.makeText(context, it, Toast.LENGTH_LONG).show()
             shopping.messageShown()
         }
+    }
+
+    increase?.let { q ->
+        AlertDialog(
+            onDismissRequest = { shopping.answerIncrease(false) },
+            title = { Text("Menge erhöhen?") },
+            text = {
+                val current = q.quantity?.let { " ($it)" }.orEmpty()
+                Text("„${q.article}“ steht schon auf der Liste ${q.list.name}$current.")
+            },
+            confirmButton = {
+                Button(onClick = { shopping.answerIncrease(true) }) { Text("Auf ${q.increased} erhöhen") }
+            },
+            dismissButton = { TextButton(onClick = { shopping.answerIncrease(false) }) { Text("So lassen") } },
+        )
     }
 
     question?.let { q ->

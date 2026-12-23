@@ -79,6 +79,14 @@ data class ShoppingList(val id: String, val name: String)
 @Serializable
 data class ShoppingLists(val enabled: Boolean = false, val lists: List<ShoppingList> = emptyList())
 
+/** [alreadyOpen]: stand schon auf der Liste. [increasedQuantity] ist null, wenn sich [quantity] nicht zählen lässt. */
+@Serializable
+data class ShoppingAdded(
+    val alreadyOpen: Boolean = false,
+    val quantity: String? = null,
+    val increasedQuantity: String? = null,
+)
+
 @Serializable
 data class Movement(
     val id: String,

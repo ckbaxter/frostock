@@ -218,9 +218,9 @@ def shopping_lists(_: dict = Depends(get_device)) -> dict:
     return einkaufsliste.lists()
 
 
-@api.post("/shopping-lists/{list_id}/items", status_code=204)
-def add_to_shopping_list(list_id: str, body: ShoppingListItemIn, _: dict = Depends(get_device)) -> None:
-    einkaufsliste.add(list_id, body.name)
+@api.post("/shopping-lists/{list_id}/items")
+def add_to_shopping_list(list_id: str, body: ShoppingListItemIn, _: dict = Depends(get_device)) -> dict:
+    return einkaufsliste.add(list_id, body.name, body.quantity)
 
 
 @api.get("/settings")

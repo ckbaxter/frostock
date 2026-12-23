@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Einkaufsliste: Steht ein entnommener oder gelöschter Artikel schon auf der gewählten Einkaufsliste, fragt Frostock, ob die Menge erhöht werden soll (z. B. auf 2×). Bei Mengen wie „250 g“ kommt nur ein Hinweis. Dafür braucht es die nächste Version der Einkaufsliste nach 0.1.0.
+
 ## [1.3.1] - 2026-12-23
 
 - Suche: Hat ein Artikel Exemplare in mehreren Fächern, ist das älteste markiert („Älteste“). Jede Zeile zeigt bei der Suche das Alter („seit 27.09. · 87 Tage“). Verglichen wird über alle Gefrierschränke, leere Artikel zählen nicht mit. Gilt in der Weboberfläche und in der Android-App.

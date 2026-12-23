@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from frostock import config
+from frostock import config, einkaufsliste
 from frostock.db import Database
 
 
@@ -50,9 +50,26 @@ def test_listen_und_artikel(client, shop):
     shop.answer = (200, json.dumps([{"id": "r", "name": "Rewe"}]))
     assert client.get("/api/v1/shopping-lists").json() == {"enabled": True, "lists": [{"id": "r", "name": "Rewe"}]}
     shop.answer = (201, "{}")
-    assert client.post("/api/v1/shopping-lists/r/items", json={"name": "Lasagne"}).status_code == 204
+    r = client.post("/api/v1/shopping-lists/r/items", json={"name": "Lasagne"})
+    assert r.json() == {"alreadyOpen": False, "quantity": None, "increasedQuantity": None}, "ältere Einkaufsliste"
     assert shop.seen == [("GET", "/api/v1/stores", "Bearer geheim", None),
                          ("POST", "/api/v1/items", "Bearer geheim", {"storeId": "r", "name": "Lasagne"})]
+
+
+def test_steht_schon_auf_der_liste(client, shop):
+    shop.answer = (200, json.dumps({"alreadyOpen": True, "quantity": None}))
+    r = client.post("/api/v1/shopping-lists/r/items", json={"name": "Butter"})
+    assert r.json() == {"alreadyOpen": True, "quantity": None, "increasedQuantity": "2×"}
+    client.post("/api/v1/shopping-lists/r/items", json={"name": "Butter", "quantity": "2×"})
+    assert shop.seen[-1][3] == {"storeId": "r", "name": "Butter", "quantity": "2×"}
+
+
+@pytest.mark.parametrize("before, after", [
+    (None, "2×"), ("", "2×"), ("2", "3×"), ("2×", "3×"), ("9 x", "10×"), ("1 Dose", "2 Dosen"), ("2 Dosen", "3 Dosen"),
+    ("1 glas", "2 gläser"), ("3 Stück", "4 Stück"), ("250 g", None), ("1,5 l", None), ("2 l", None), ("etwas", None),
+])
+def test_menge_erhoehen(before, after):
+    assert einkaufsliste.increased(before) == after
 
 
 @pytest.mark.parametrize("answer, text", [
