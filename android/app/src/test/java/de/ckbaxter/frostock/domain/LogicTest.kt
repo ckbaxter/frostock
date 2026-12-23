@@ -134,7 +134,26 @@ class LogicTest {
     }
 
     @Test
+    fun alleGleichAltMarkiertNichts() {
+        val copies = listOf(Copy("a", "Erbsen", "fach1", "2026-09-27"), Copy("b", "Erbsen", "fach2", "2026-09-27"))
+        assertTrue(oldestCopyIds(copies).isEmpty())
+    }
+
+    @Test
+    fun leereArtikelZaehlenNicht() {
+        val copies = listOf(
+            Copy("leer", "Gulasch", "fach1", "2026-08-01", packs = 0),
+            Copy("a", "Gulasch", "fach2", "2026-10-01", packs = 2),
+            Copy("b", "Gulasch", "fach3", "2026-11-01", packs = 2),
+        )
+        assertEquals(setOf("a"), oldestCopyIds(copies))
+        assertTrue(oldestCopyIds(copies.take(2)).isEmpty())
+    }
+
+    @Test
     fun altersZeileMitTagen() {
+        assertEquals("seit heute", copyAgeLine("2026-12-23", LocalDate.of(2026, 12, 23)))
+        assertEquals("", copyAgeLine("2026-12-24", LocalDate.of(2026, 12, 23)))
         assertEquals("seit 27.09. · 87 Tage", copyAgeLine("2026-09-27", LocalDate.of(2026, 12, 23)))
         assertEquals("seit 22.12. · 1 Tag", copyAgeLine("2026-12-22", LocalDate.of(2026, 12, 23)))
         assertEquals("", copyAgeLine("kaputt", LocalDate.of(2026, 12, 23)))

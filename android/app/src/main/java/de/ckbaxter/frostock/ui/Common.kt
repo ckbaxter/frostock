@@ -77,10 +77,18 @@ fun ArticlePill(
     val fg = textColorOf(article.textColor)
     val pad = if (dense) PaddingValues(horizontal = 8.dp, vertical = 4.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     val shape = RoundedCornerShape(10.dp)
-    Box(modifier = if (oldest) Modifier.padding(top = 8.dp, end = 6.dp) else Modifier) {
+    // Ring mit Abstand um die Pille; oben und rechts Platz, damit die Eckmarke übersteht und den Namen nicht verdeckt.
+    val ring = if (oldest) {
+        Modifier
+            .padding(top = 8.dp, end = 6.dp)
+            .border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(14.dp))
+            .padding(4.dp)
+    } else {
+        Modifier
+    }
+    Box {
         Column(
-            modifier = Modifier
-                .then(if (oldest) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
+            modifier = ring
                 .background(bg, shape)
                 .clickable(onClick = onClick)
                 .padding(pad),
@@ -98,6 +106,7 @@ fun ArticlePill(
                 "ÄLTESTE",
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 10.sp,
+                lineHeight = 12.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
