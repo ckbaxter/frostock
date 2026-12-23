@@ -446,10 +446,13 @@ function matchingArticles({ ignoreStatus = false, ignoreFreezer = false } = {}) 
   });
 }
 
-/* Suche: Artikel gleichen Namens in mindestens zwei Fächern. Liefert je Name die IDs der ältesten Exemplare. */
+/* Suche: Artikel gleichen Namens in mindestens zwei Fächern. Liefert je Name die IDs der ältesten Exemplare.
+   Leere Artikel zählen nicht mit, und sind alle gleich alt, wird keiner markiert. Braucht den ganzen Bestand,
+   nicht nur die angezeigten Artikel. Gleiche Regeln wie oldestCopyIds() in der Android-App. */
 function oldestCopyIds(list) {
   const byName = new Map();
   for (const a of list) {
+    if (a.packs === 0) continue;
     const key = a.name.trim().toLowerCase();
     if (!byName.has(key)) byName.set(key, []);
     byName.get(key).push(a);
@@ -458,15 +461,17 @@ function oldestCopyIds(list) {
   for (const group of byName.values()) {
     if (new Set(group.map((a) => a.compartmentId)).size < 2) continue;
     const oldest = group.map((a) => a.frozenOn).sort()[0];
+    if (group.every((a) => a.frozenOn === oldest)) continue;
     for (const a of group) if (a.frozenOn === oldest) ids.add(a.id);
   }
   return ids;
 }
 
-/* Zeile je Treffer bei der Suche, z. B. „seit 27.09. · 87 Tage“. Leer, wenn das Datum unlesbar ist. */
+/* Zeile je Treffer bei der Suche, z. B. „seit 27.09. · 87 Tage“. Leer, wenn das Datum unlesbar ist oder in der Zukunft liegt. */
 function copyAgeLine(iso) {
   const days = Math.round((Date.parse(`${todayIso()}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / 86400000);
-  if (!Number.isFinite(days)) return "";
+  if (!Number.isFinite(days) || days < 0) return "";
+  if (days === 0) return "seit heute";
   const [, m, d] = iso.split("-");
   return `seit ${d}.${m}. · ${days} ${days === 1 ? "Tag" : "Tage"}`;
 }
@@ -491,7 +496,7 @@ function viewBestand() {
   const chip = (key, label, n, cls = "") => `
     <button class="chip ${cls}" aria-pressed="${ui.status === key}" data-status="${key}">${label}<span class="n">${n}</span></button>`;
   const articles = matchingArticles();
-  oldestIds = ui.q.trim() ? oldestCopyIds(articles) : new Set();
+  oldestIds = ui.q.trim() ? oldestCopyIds([...state.articles.values()]) : new Set();
   const plus = (c) => `<button class="btn small plus" data-new-in="${c.id}" aria-label="Artikel in Fach ${c.number} hinzufügen">+</button>`;
   const compBlock = (c, items, title = `Fach ${c.number}`) => `
       <div class="comp">

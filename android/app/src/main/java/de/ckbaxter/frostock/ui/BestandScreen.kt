@@ -143,8 +143,9 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
 
     val visible = inFreezer.filter { matches(it, filter.status) }
     // Bei der Suche: das älteste Exemplar eines Artikels, der in mehreren Fächern liegt, wird markiert und das Alter gezeigt.
+    // Verglichen wird der ganze Bestand, unabhängig von Reiter und Filter.
     val searching = q.isNotEmpty()
-    val oldestIds = if (searching) oldestCopyIds(visible.map { Copy(it.id, it.name, it.compartmentId, it.frozenOn) }) else emptySet()
+    val oldestIds = if (searching) oldestCopyIds(state.articles.map { Copy(it.id, it.name, it.compartmentId, it.frozenOn, it.packs) }) else emptySet()
     val today = LocalDate.now()
     val count: (String?) -> Int = { s -> inFreezer.count { matches(it, s) } }
 
@@ -363,6 +364,8 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
+                                // Die markierte Pille ist durch die Eckmarke höher, unten ausgerichtet bleibt die Zeile ruhig.
+                                itemVerticalAlignment = if (g.articles.any { it.id in oldestIds }) Alignment.Bottom else Alignment.Top,
                             ) {
                                 g.articles.forEach { a ->
                                     ArticlePill(
@@ -371,7 +374,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                                         onClick = { selected = a },
                                         place = if (all && byCategory) placeOf(a) else null,
                                         oldest = a.id in oldestIds,
-                                        ageLine = if (searching) copyAgeLine(a.frozenOn, today) else null,
+                                        ageLine = if (searching) copyAgeLine(a.frozenOn, today).ifEmpty { null } else null,
                                     )
                                 }
                             }
