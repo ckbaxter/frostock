@@ -427,7 +427,6 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
             state = state,
             initial = editing,
             defaultCompartmentId = formCompartmentId ?: compartments.firstOrNull()?.id,
-            notify = notify,
             onDismiss = { showForm = false; editing = null; formCompartmentId = null },
         )
     }

@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Meldungen erscheinen jetzt über dem Detailblatt und den Dialogen. Bisher lagen sie dahinter: Schlug Bearbeiten, Löschen oder Umbuchen fehl (z. B. ohne Verbindung zum Server), sah es aus, als passiere nichts.
+- Artikel bearbeiten: Fehler stehen fest oben im Formular. Wurde der Artikel inzwischen woanders geändert, klappt das Speichern jetzt beim zweiten Versuch. Bisher schlug es immer wieder fehl.
+- Während des Speicherns und Löschens zeigt der Knopf „Speichert …“ bzw. „Löscht …“.
+
 ## [1.6.0] - 2026-12-23
 
 - Einkaufsliste: Steht ein entnommener oder gelöschter Artikel schon auf der gewählten Einkaufsliste, fragt die App, ob die Menge erhöht werden soll (z. B. auf 2×). Bei Mengen wie „250 g“ kommt nur ein Hinweis. Dafür braucht es die nächste Server-Version nach 1.3.1 und die nächste Version der Einkaufsliste nach 0.1.0.
