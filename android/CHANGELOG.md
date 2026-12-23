@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Suche: Hat ein Artikel Exemplare in mehreren Fächern, ist das älteste markiert („Älteste“). Jede Zeile zeigt bei der Suche das Alter („seit 27.09. · 87 Tage“).
+
 ## [1.5.0] - 2026-12-22
 
 - Einkaufsliste: Der Reiter „Einkauf“ entfällt. Nach dem Entnehmen oder Löschen fragt die App, auf welche Liste der App „Einkaufsliste“ der Artikel soll. Dafür braucht es die nächste Server-Version nach 1.2.10 und die Einrichtung am Server.

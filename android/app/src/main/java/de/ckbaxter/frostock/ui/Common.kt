@@ -1,8 +1,10 @@
 package de.ckbaxter.frostock.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -58,24 +60,52 @@ fun Throwable.userMessage(): String = when (this) {
     else -> "Keine Verbindung zum Server."
 }
 
-/** Artikel-Pille wie im Bestand: Hintergrund nach Kategorie, Status als Kennzeichen. */
+/**
+ * Artikel-Pille wie im Bestand: Hintergrund nach Kategorie, Status als Kennzeichen.
+ * Bei der Suche: [ageLine] zeigt das Alter, [oldest] markiert das älteste Exemplar eines Artikels in mehreren Fächern.
+ */
 @Composable
-fun ArticlePill(article: Article, dense: Boolean, onClick: () -> Unit, place: String? = null) {
+fun ArticlePill(
+    article: Article,
+    dense: Boolean,
+    onClick: () -> Unit,
+    place: String? = null,
+    oldest: Boolean = false,
+    ageLine: String? = null,
+) {
     val bg = colorOf(article.color)
     val fg = textColorOf(article.textColor)
     val pad = if (dense) PaddingValues(horizontal = 8.dp, vertical = 4.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-    Column(
-        modifier = Modifier
-            .background(bg, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(pad),
-    ) {
-        Text(article.name, color = fg, fontWeight = FontWeight.SemiBold, fontSize = if (dense) 14.sp else 15.sp)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(quantityLine(article), color = fg, fontSize = if (dense) 11.sp else 13.sp)
-            StatusTag(article, fg)
+    val shape = RoundedCornerShape(10.dp)
+    Box(modifier = if (oldest) Modifier.padding(top = 8.dp, end = 6.dp) else Modifier) {
+        Column(
+            modifier = Modifier
+                .then(if (oldest) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
+                .background(bg, shape)
+                .clickable(onClick = onClick)
+                .padding(pad),
+        ) {
+            Text(article.name, color = fg, fontWeight = FontWeight.SemiBold, fontSize = if (dense) 14.sp else 15.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(quantityLine(article), color = fg, fontSize = if (dense) 11.sp else 13.sp)
+                StatusTag(article, fg)
+            }
+            ageLine?.let { Text(it, color = fg, fontWeight = FontWeight.Bold, fontSize = if (dense) 11.sp else 12.sp) }
+            place?.let { Text(it, color = fg, fontSize = if (dense) 11.sp else 12.sp) }
         }
-        place?.let { Text(it, color = fg, fontSize = if (dense) 11.sp else 12.sp) }
+        if (oldest) {
+            Text(
+                "ÄLTESTE",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
     }
 }
 

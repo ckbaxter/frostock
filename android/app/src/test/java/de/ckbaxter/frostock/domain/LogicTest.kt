@@ -94,4 +94,49 @@ class LogicTest {
         assertEquals("heute 14:30", syncedLabel(now - 60 * min, now, zone))
         assertEquals("20.12.2026 23:50", syncedLabel(now - (15 * 60 + 40) * min, now, zone))
     }
+
+    @Test
+    fun aeltesteExemplareGleichenNamensInMehrerenFaechern() {
+        val copies = listOf(
+            Copy("a", "Hackfleisch", "fach2", "2026-09-27"),
+            Copy("b", "Hackfleisch", "fach1", "2026-10-14"),
+            Copy("c", "Hackfleisch", "fach1", "2026-12-02"),
+        )
+        assertEquals(setOf("a"), oldestCopyIds(copies))
+    }
+
+    @Test
+    fun gleicherNameInEinemFachMarkiertNichts() {
+        val copies = listOf(
+            Copy("a", "Hackfleisch", "fach1", "2026-09-27"),
+            Copy("b", "Hackfleisch", "fach1", "2026-10-14"),
+        )
+        assertTrue(oldestCopyIds(copies).isEmpty())
+    }
+
+    @Test
+    fun namensvergleichOhneGrossUndLeerzeichen() {
+        val copies = listOf(
+            Copy("a", " hackfleisch ", "fach2", "2026-09-27"),
+            Copy("b", "Hackfleisch", "fach1", "2026-10-14"),
+        )
+        assertEquals(setOf("a"), oldestCopyIds(copies))
+    }
+
+    @Test
+    fun gleichesDatumMarkiertAlleDerAeltesten() {
+        val copies = listOf(
+            Copy("a", "Erbsen", "fach1", "2026-09-27"),
+            Copy("b", "Erbsen", "fach2", "2026-09-27"),
+            Copy("c", "Erbsen", "fach3", "2026-12-01"),
+        )
+        assertEquals(setOf("a", "b"), oldestCopyIds(copies))
+    }
+
+    @Test
+    fun altersZeileMitTagen() {
+        assertEquals("seit 27.09. · 87 Tage", copyAgeLine("2026-09-27", LocalDate.of(2026, 12, 23)))
+        assertEquals("seit 22.12. · 1 Tag", copyAgeLine("2026-12-22", LocalDate.of(2026, 12, 23)))
+        assertEquals("", copyAgeLine("kaputt", LocalDate.of(2026, 12, 23)))
+    }
 }

@@ -66,7 +66,11 @@ import androidx.compose.ui.unit.dp
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.data.Compartment
 import de.ckbaxter.frostock.data.State
+import de.ckbaxter.frostock.domain.Copy
+import de.ckbaxter.frostock.domain.copyAgeLine
 import de.ckbaxter.frostock.domain.matchesCategoryFilter
+import de.ckbaxter.frostock.domain.oldestCopyIds
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 internal enum class StatusFilter(val label: String, val status: String?) {
@@ -138,6 +142,10 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     }
 
     val visible = inFreezer.filter { matches(it, filter.status) }
+    // Bei der Suche: das älteste Exemplar eines Artikels, der in mehreren Fächern liegt, wird markiert und das Alter gezeigt.
+    val searching = q.isNotEmpty()
+    val oldestIds = if (searching) oldestCopyIds(visible.map { Copy(it.id, it.name, it.compartmentId, it.frozenOn) }) else emptySet()
+    val today = LocalDate.now()
     val count: (String?) -> Int = { s -> inFreezer.count { matches(it, s) } }
 
     val freezerName = state.freezers.associate { it.id to it.name }
@@ -357,7 +365,14 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 g.articles.forEach { a ->
-                                    ArticlePill(a, dense = dense, onClick = { selected = a }, place = if (all && byCategory) placeOf(a) else null)
+                                    ArticlePill(
+                                        a,
+                                        dense = dense,
+                                        onClick = { selected = a },
+                                        place = if (all && byCategory) placeOf(a) else null,
+                                        oldest = a.id in oldestIds,
+                                        ageLine = if (searching) copyAgeLine(a.frozenOn, today) else null,
+                                    )
                                 }
                             }
                             if (g.articles.isEmpty()) {
