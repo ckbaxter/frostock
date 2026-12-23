@@ -6,16 +6,23 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -23,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -190,12 +199,36 @@ fun statusOf(s: String): Status = when (s) {
     else -> Status.OK
 }
 
+/** Überschrift eines Abschnitts unter Mehr. */
 @Composable
-fun SectionTitle(text: String, detail: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+fun SectionTitle(text: String) = Text(
+    text,
+    modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleSmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+@Composable
+fun Hint(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+fun Panel(content: @Composable ColumnScope.() -> Unit) =
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), content = content)
+
+/** Auswahl aus wenigen Möglichkeiten nebeneinander. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Choice(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) =
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, (key, label) ->
+            SegmentedButton(
+                selected = key == selected,
+                onClick = { onSelect(key) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                icon = {},
+            ) { Text(label, maxLines = 1) }
+        }
     }
-}
 
 fun Modifier.dot(color: Color) = this.background(color, RoundedCornerShape(4.dp)).size(14.dp)
