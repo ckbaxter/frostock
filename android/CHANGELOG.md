@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Mehr: Der Aufbau ist jetzt derselbe wie in der App Einkaufsliste. „Ansicht“ heißt „Design“.
+- Mehr: „Jetzt aktualisieren“ und der Zeitpunkt der letzten Aktualisierung entfallen. Aktualisiert wird im Bestand durch Ziehen nach unten, der Zeitpunkt steht dort am Ende der Liste.
+
 ## [1.7.0] - 2026-12-23
 
 - Meldungen erscheinen jetzt über dem Detailblatt und den Dialogen. Bisher lagen sie dahinter: Schlug Bearbeiten, Löschen oder Umbuchen fehl (z. B. ohne Verbindung zum Server), sah es aus, als passiere nichts.

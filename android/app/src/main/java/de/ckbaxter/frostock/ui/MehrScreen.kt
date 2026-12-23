@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,11 +15,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +39,10 @@ import de.ckbaxter.frostock.data.Freezer
 import de.ckbaxter.frostock.data.State
 import kotlinx.coroutines.launch
 
-/** Mehr: Ansicht, Warnfrist, Gefrierschränke und Fächer, Gerät (Verbindung, Aktualisieren, Abmelden), Version, Updates. */
+/**
+ * Mehr: Design, Warnfrist, Gefrierschränke und Fächer, dieses Gerät (Verbindung, Abmelden), Version, Updates.
+ * Aufbau und Aussehen sind auf die Einstellungen der App Einkaufsliste abgestimmt.
+ */
 @Composable
 fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     val c = LocalContainer.current
@@ -87,20 +89,13 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionTitle("Ansicht")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Darstellung", modifier = Modifier.weight(1f))
-            listOf("system" to "Automatisch", "hell" to "Hell", "dunkel" to "Dunkel").forEach { (key, label) ->
-                FilterChip(
-                    selected = c.prefs.theme == key,
-                    onClick = { c.prefs.theme = key },
-                    label = { Text(label) },
-                )
-            }
-        }
+        SectionTitle("Design")
+        Choice(listOf("system" to "Automatisch", "hell" to "Hell", "dunkel" to "Dunkel"), c.prefs.theme) { c.prefs.theme = it }
+        Hint("Automatisch folgt der Einstellung deines Handys.")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Dichte Ansicht (mehr Artikel pro Bildschirm)", modifier = Modifier.weight(1f))
             Switch(
@@ -143,7 +138,7 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
         val freezers = c.prefs.orderFreezers(state.freezers) { it.id }
         freezers.forEachIndexed { index, f ->
             val compartments = state.compartments.filter { it.freezerId == f.id }
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Panel {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(f.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -196,53 +191,25 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
             ) { Text("Anlegen") }
         }
 
-        SectionTitle("Gerät")
-        Text(
-            "Dieses Gerät ist mit dem Server gekoppelt" + (c.prefs.serverUrl?.let { " ($it)" } ?: "") + ".",
-            style = MaterialTheme.typography.bodySmall,
-        )
-        val (syncStatus, now) = rememberSyncStatus()
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(syncStatus.successText(now), style = MaterialTheme.typography.bodyMedium)
-            syncStatus.lastError?.let {
+        SectionTitle("Dieses Gerät")
+        Panel {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text("Verbunden mit")
                 Text(
-                    "Letzter Versuch fehlgeschlagen: ${it.userMessage()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    c.prefs.serverUrl.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                "Die App aktualisiert sich beim Öffnen sofort, danach bei jeder Änderung auf dem Server " +
-                    "und spätestens jede Minute. Im Hintergrund wird nicht aktualisiert.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
-        var syncing by remember { mutableStateOf(false) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                enabled = !syncing,
-                onClick = {
-                    scope.launch {
-                        syncing = true
-                        try {
-                            c.store.sync()
-                            notify("Aktualisiert ✓")
-                        } catch (e: Exception) {
-                            notify("Aktualisieren fehlgeschlagen: ${e.userMessage()}")
-                        } finally {
-                            syncing = false
-                        }
-                    }
-                },
-            ) { Text(if (syncing) "Aktualisiere …" else "Jetzt aktualisieren") }
-            OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
-        }
+        OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
 
         SectionTitle("Version")
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            VersionRow("App", appVersion)
-            VersionRow("Server", serverVersion ?: "wird abgefragt …")
+        Panel {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                VersionRow("App", appVersion)
+                VersionRow("Server", serverVersion ?: "wird abgefragt …")
+            }
         }
 
         SectionTitle("Updates")
@@ -305,7 +272,7 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
 
 @Composable
 private fun VersionRow(label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
