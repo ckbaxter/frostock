@@ -14,8 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +28,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import de.ckbaxter.frostock.data.UpdateState
-import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     BESTAND("Bestand", Icons.Filled.Home),
@@ -59,8 +56,8 @@ fun AppRoot() {
     }
 
     val state by c.store.state.collectAsState()
-    val snackbar = remember { SnackbarHostState() }
-    val notify: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+    // Toast statt Snackbar: Eine Snackbar läge hinter offenen Detailblättern und Dialogen und bliebe dort unbemerkt.
+    val notify: (String) -> Unit = { msg -> Toast.makeText(appContext, msg, Toast.LENGTH_LONG).show() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val updateState by c.updater.state.collectAsState()
     val updateReady = updateState is UpdateState.Available
@@ -87,7 +84,6 @@ fun AppRoot() {
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { pad ->
         Box(modifier = Modifier.padding(pad)) {
             when (Tab.entries[tab]) {

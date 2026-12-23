@@ -43,6 +43,7 @@ import de.ckbaxter.frostock.data.Movement
 import de.ckbaxter.frostock.data.State
 import de.ckbaxter.frostock.domain.germanDate
 import de.ckbaxter.frostock.domain.germanDateTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -66,6 +67,7 @@ fun ArticleSheet(
 
     var moving by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<List<Movement>>(emptyList()) }
     // Gewichtsfeld folgt dem Server-Stand, solange nicht getippt wird (Schlüssel: Version)
     var gramsText by remember(a.id, a.version) { mutableStateOf(a.grams?.toString() ?: "") }
@@ -79,6 +81,8 @@ fun ArticleSheet(
         scope.launch {
             try {
                 block()
+            } catch (e: CancellationException) {
+                throw e // Blatt geschlossen, kein Fehler
             } catch (e: Exception) {
                 notify(e.userMessage())
             }
@@ -192,7 +196,9 @@ fun ArticleSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { moving = !moving }) { Text("Umbuchen") }
                 OutlinedButton(onClick = onEdit) { Text("Bearbeiten") }
-                OutlinedButton(onClick = { confirmDelete = true }) { Text("Löschen") }
+                OutlinedButton(onClick = { confirmDelete = true }, enabled = !deleting) {
+                    Text(if (deleting) "Löscht …" else "Löschen")
+                }
             }
 
             if (moving) {
@@ -228,8 +234,13 @@ fun ArticleSheet(
             confirmLabel = "Löschen",
             onConfirm = {
                 confirmDelete = false
+                deleting = true
                 act {
-                    c.store.deleteArticle(a)
+                    try {
+                        c.store.deleteArticle(a)
+                    } finally {
+                        deleting = false
+                    }
                     c.shopping.taken(a.name, waitMillis = 0)
                     onDismiss()
                 }

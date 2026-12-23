@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.ckbaxter.frostock.data.ApiException
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.data.ArticleDraft
 import de.ckbaxter.frostock.data.State
@@ -41,6 +42,7 @@ import de.ckbaxter.frostock.domain.MAX_AMOUNT
 import de.ckbaxter.frostock.domain.defaultBestBefore
 import de.ckbaxter.frostock.domain.stepAmount
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -54,7 +56,6 @@ fun ArticleForm(
     state: State,
     initial: Article?,
     defaultCompartmentId: String?,
-    notify: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val c = LocalContainer.current
@@ -76,6 +77,8 @@ fun ArticleForm(
     var categoryIds by remember { mutableStateOf(initial?.categoryIds ?: emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // Stand, auf dem die Änderung aufsetzt. Nach einem Versionskonflikt der neu geladene, sonst schlüge jeder weitere Versuch fehl.
+    var base by remember { mutableStateOf(initial) }
 
     fun save() {
         val pk = packs.toIntOrNull()
@@ -108,19 +111,26 @@ fun ArticleForm(
         busy = true
         scope.launch {
             try {
-                if (initial == null) {
+                val current = base
+                if (current == null) {
                     c.store.createArticle(draft)
                 } else {
-                    c.store.updateArticle(initial, draft)
-                    if (cmp != initial.compartmentId) {
-                        // Nach dem Speichern hat der Artikel eine neue Version, darum den frischen Stand nehmen.
-                        val fresh = c.store.state.value.articles.firstOrNull { it.id == initial.id } ?: initial
-                        c.store.move(fresh, cmp)
-                    }
+                    c.store.updateArticle(current, draft)
+                    // Nach dem Speichern hat der Artikel eine neue Version, darum den frischen Stand nehmen.
+                    val fresh = c.store.state.value.articles.firstOrNull { it.id == current.id } ?: current
+                    base = fresh
+                    if (cmp != fresh.compartmentId) c.store.move(fresh, cmp)
                 }
                 onDismiss()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                notify(e.userMessage())
+                error = if (e is ApiException && e.code == "version_conflict") {
+                    base = c.store.state.value.articles.firstOrNull { it.id == base?.id } ?: base
+                    "Der Artikel wurde inzwischen geändert. Nochmal „Speichern“ übernimmt deine Angaben."
+                } else {
+                    e.userMessage()
+                }
             } finally {
                 busy = false
             }
@@ -133,68 +143,70 @@ fun ArticleForm(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Neuer Artikel" else "Artikel bearbeiten") },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(80) },
-                    label = { Text("Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AmountStepper(label = "Packungen", unit = "Packung", text = packs, optional = false) { packs = it }
-                AmountStepper(label = "Portionen", unit = "Portion", text = portions, optional = true) { portions = it }
-                OutlinedTextField(
-                    value = grams,
-                    onValueChange = { grams = it.filter(Char::isDigit).take(6) },
-                    label = { Text("Gramm gesamt") },
-                    placeholder = { Text("optional") },
-                    singleLine = true,
-                    keyboardOptions = number,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DateField(
-                    label = "Eingefroren am",
-                    value = frozenOn,
-                    onChange = {
-                        frozenOn = it
-                        if (!bestTouched) bestBefore = defaultBestBefore(it)
-                    },
-                )
-                DateField(
-                    label = "Haltbar bis",
-                    value = bestBefore,
-                    onChange = { bestBefore = it; bestTouched = true },
-                )
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it.take(500) },
-                    label = { Text("Notiz (optional)") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Text("Fach", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    state.compartments.forEach { cmp ->
-                        val fz = state.freezers.firstOrNull { it.id == cmp.freezerId }?.name ?: ""
-                        FilterChip(
-                            selected = compartmentId == cmp.id,
-                            onClick = { compartmentId = cmp.id },
-                            label = { Text("$fz · ${cmp.number}") },
-                        )
-                    }
-                }
-
-                CategoryChips(state.categories, categoryIds) { categoryIds = it }
-
+            // Der Fehler steht außerhalb des scrollbaren Teils, damit er immer zu sehen ist
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it.take(80) },
+                        label = { Text("Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    AmountStepper(label = "Packungen", unit = "Packung", text = packs, optional = false) { packs = it }
+                    AmountStepper(label = "Portionen", unit = "Portion", text = portions, optional = true) { portions = it }
+                    OutlinedTextField(
+                        value = grams,
+                        onValueChange = { grams = it.filter(Char::isDigit).take(6) },
+                        label = { Text("Gramm gesamt") },
+                        placeholder = { Text("optional") },
+                        singleLine = true,
+                        keyboardOptions = number,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DateField(
+                        label = "Eingefroren am",
+                        value = frozenOn,
+                        onChange = {
+                            frozenOn = it
+                            if (!bestTouched) bestBefore = defaultBestBefore(it)
+                        },
+                    )
+                    DateField(
+                        label = "Haltbar bis",
+                        value = bestBefore,
+                        onChange = { bestBefore = it; bestTouched = true },
+                    )
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it.take(500) },
+                        label = { Text("Notiz (optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    Text("Fach", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        state.compartments.forEach { cmp ->
+                            val fz = state.freezers.firstOrNull { it.id == cmp.freezerId }?.name ?: ""
+                            FilterChip(
+                                selected = compartmentId == cmp.id,
+                                onClick = { compartmentId = cmp.id },
+                                label = { Text("$fz · ${cmp.number}") },
+                            )
+                        }
+                    }
+
+                    CategoryChips(state.categories, categoryIds) { categoryIds = it }
+                }
             }
         },
         confirmButton = {
-            Button(onClick = { if (!busy) save() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (initial == null) "In Fach einlagern" else "Speichern")
+            Button(onClick = { save() }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (busy) "Speichert …" else if (initial == null) "In Fach einlagern" else "Speichern")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
