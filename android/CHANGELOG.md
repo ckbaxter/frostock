@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-23
+
 - Mehr: Der Aufbau ist jetzt derselbe wie in der App Einkaufsliste. „Ansicht“ heißt „Design“.
 - Mehr: „Jetzt aktualisieren“ und der Zeitpunkt der letzten Aktualisierung entfallen. Aktualisiert wird im Bestand durch Ziehen nach unten, der Zeitpunkt steht dort am Ende der Liste.
 
