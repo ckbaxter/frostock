@@ -75,6 +75,11 @@ class Prefs(context: Context) {
         get() = sp.getLong(KEY_UPDATE_PROMPT, 0L)
         set(value) = sp.edit().putLong(KEY_UPDATE_PROMPT, value).apply()
 
+    /** Version, deren Neuerungen zuletzt gezeigt wurden (null = noch nie festgehalten). */
+    var seenVersion: String?
+        get() = sp.getString(KEY_SEEN_VERSION, null)
+        set(value) = sp.edit().putString(KEY_SEEN_VERSION, value).apply()
+
     /** Zuletzt gewählte Einkaufsliste, in der Abfrage hervorgehoben. */
     var lastShoppingList: String?
         get() = sp.getString(KEY_SHOPPING_LIST, null)
@@ -97,5 +102,6 @@ class Prefs(context: Context) {
         const val KEY_UPDATE_FOUND = "update_found"
         const val KEY_UPDATE_SKIPPED = "update_skipped"
         const val KEY_UPDATE_PROMPT = "update_prompt"
+        const val KEY_SEEN_VERSION = "seen_version"
     }
 }
