@@ -7,6 +7,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 - Meldungen erscheinen jetzt über dem Detailblatt und den Dialogen. Bisher lagen sie dahinter: Schlug Bearbeiten, Löschen oder Umbuchen fehl (z. B. ohne Verbindung zum Server), sah es aus, als passiere nichts.
 - Artikel bearbeiten: Fehler stehen fest oben im Formular. Wurde der Artikel inzwischen woanders geändert, klappt das Speichern jetzt beim zweiten Versuch. Bisher schlug es immer wieder fehl.
 - Während des Speicherns und Löschens zeigt der Knopf „Speichert …“ bzw. „Löscht …“.
+- Updates: Auch bei der Suche von Hand öffnet sich ein Fenster mit den Neuerungen. Es zeigt alle Versionen seit der installierten, nicht nur die neueste.
+- Nach einem Update zeigt die App beim ersten Start einmal, was neu ist. Bei rein technischen Updates entfällt das Fenster.
+- Mehr → Updates: „Was ist neu?“ zeigt die Änderungen aller bisherigen Versionen, auch offline.
 
 ## [1.6.0] - 2026-12-23
 
