@@ -158,4 +158,21 @@ class LogicTest {
         assertEquals("seit 22.12. · 1 Tag", copyAgeLine("2026-12-22", LocalDate.of(2026, 12, 23)))
         assertEquals("", copyAgeLine("kaputt", LocalDate.of(2026, 12, 23)))
     }
+
+    @Test
+    fun mengeInEinzelschritten() {
+        assertEquals("2", stepAmount("1", 1, optional = false))
+        assertEquals("0", stepAmount("1", -1, optional = false))
+        assertEquals("0", stepAmount("0", -1, optional = false))
+        assertEquals("1", stepAmount("", 1, optional = false))
+        assertEquals("9999", stepAmount("9999", 1, optional = false))
+    }
+
+    @Test
+    fun optionaleMengeBeginntUndEndetLeer() {
+        assertEquals("1", stepAmount("", 1, optional = true))
+        assertEquals("", stepAmount("1", -1, optional = true))
+        assertEquals("", stepAmount("", -1, optional = true))
+        assertEquals("3", stepAmount("4", -1, optional = true))
+    }
 }
