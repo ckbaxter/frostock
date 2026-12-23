@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-23
+
 - Suche: Hat ein Artikel Exemplare in mehreren Fächern, ist das älteste markiert („Älteste“). Jede Zeile zeigt bei der Suche das Alter („seit 27.09. · 87 Tage“). Verglichen wird über alle Gefrierschränke, leere Artikel zählen nicht mit.
 
 ## [1.5.0] - 2026-12-22
