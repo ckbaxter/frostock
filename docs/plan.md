@@ -4,20 +4,21 @@ Frostock ist eine Verwaltung für zwei Gefriergeräte im Heimnetz: Was liegt wo,
 
 Dieses Dokument ist der Plan für die Umsetzung. Die Mockups liegen als Claude-Artefakt "Gefrierschrank-App: Mockups" (Stand Dezember 2026, Links im Projekt).
 
-**Stand 21.12.2026:** Phasen 0 bis 4 sind erledigt, Server und Android-App sind im Einsatz (Server 1.2.7, Android 1.2.9). Offen ist Phase 5.
+**Stand 23.12.2026:** Phasen 0 bis 4 sind erledigt, Server und Android-App sind im Einsatz (veröffentlicht: Server 1.3.1, Android 1.5.2). Offen ist Phase 5. Was danach auf `main` dazukam, steht in den Changelogs unter „Unreleased“.
 
 ## Umfang MVP
 
 - Gefriergeräte mit frei wählbarem Namen, je Gerät nummerierte Fächer
-- Artikel mit Packungen (Stück), Gramm, Portionen (eigene Felder), Einfrierdatum, Haltbarkeitsdatum, Notiz, optionalem Foto
+- Artikel mit Packungen (Stück), Gramm, Portionen (eigene Felder), Einfrierdatum, Haltbarkeitsdatum, Notiz (Fotos sind noch nicht umgesetzt)
 - Haltbarkeit standardmäßig 6 Monate ab Einfrieren, pro Artikel änderbar
-- Mengen schnell anpassen: Packungen und Portionen mit −1/+1, Gewicht per direkter Eingabe
+- Mengen schnell anpassen: Packungen und Portionen mit −1/+1 oder als Zahl, im Detail und beim Anlegen, Gewicht per direkter Eingabe
 - Daten in deutscher Schreibweise (TT.MM.JJJJ), Auswahl per Kalender
 - Detailansicht: Kategorien als farbige Pillen, Status mit Symbol und Farbe, Notiz falls vorhanden
 - Umbuchen zwischen Fächern und Geräten, mit Verlauf
 - Kategorien und Unterkategorien (zwei Ebenen), frei anlegbar, jede mit eigener Farbe
 - Warnungen "Bald fällig" und "Abgelaufen"
 - Suche und Filter, auch nach Kategorie (Unterkategorien inklusive, mehrere gleichzeitig), dazu die Schnellfilter "Bald fällig" und "Abgelaufen"
+- Älteste zuerst verbrauchen: Liegt ein Artikel in mehreren Fächern, markiert die Suche das älteste Exemplar und zeigt bei jedem das Alter
 - Einkaufsliste: Artikel, die entnommen oder gelöscht wurden, landen auf Wunsch auf einer Liste der App [Einkaufsliste](https://github.com/ckbaxter/einkaufsliste)
 - Anzeige: Artikel als farbige Pillen, die in Zeilen umbrechen. Ein Schalter in den Einstellungen wechselt zwischen dicht und großzügig.
 - Export und Import als JSON (Frizor hat keinen Export; die Daten werden von Hand übertragen)
@@ -42,7 +43,7 @@ Technik (bestätigt): Python mit FastAPI, ausgeliefert mit uvicorn (andere Proje
 
 ### Sync
 
-- Der Server ist die einzige Quelle der Wahrheit. Die Clients halten nur einen Anzeige-Cache (IndexedDB im Browser, Room auf Android).
+- Der Server ist die einzige Quelle der Wahrheit. Die Clients halten den Stand nur zur Anzeige im Arbeitsspeicher und holen ihn beim Start neu ab.
 - Live-Updates per Server-Sent Events. Wenn die Verbindung abbricht, holen die Clients den Stand neu ab.
 - Jeder Datensatz hat eine Versionsnummer. Eine Änderung schickt die Version mit, die sie ersetzt. Passt sie nicht mehr (ein anderes Gerät hat zwischenzeitlich geändert), antwortet der Server mit 409 und dem aktuellen Stand, und das Gerät zeigt den Konflikt an.
 - Jeder Datensatz hat UUID, Version, Änderungszeitpunkt und bei Löschung einen Tombstone (Löschmarkierung), damit Löschungen auch auf andere Geräte kommen.
@@ -54,7 +55,7 @@ Technik (bestätigt): Python mit FastAPI, ausgeliefert mit uvicorn (andere Proje
 | freezer | Name (z. B. vom Nutzer gewählt), Reihenfolge |
 | compartment | Gerät, Nummer, Bezeichnung |
 | category | Name, Farbe, optional Elternkategorie (zwei Ebenen) |
-| article | Name, Packungen, Gramm, Portionen, eingefroren am, Haltbarkeit bis, Notiz, Foto, Fach |
+| article | Name, Packungen, Gramm, Portionen, eingefroren am, Haltbarkeit bis, Notiz, Fach |
 | article_category | Verknüpfung Artikel ↔ Kategorie (mehrere möglich) |
 | movement | Verlauf: Entnahme, Einlagerung, Umbuchen, mit Zeitpunkt |
 | device | Gerätename und Token-Hash (nie der Klartext-Token) |

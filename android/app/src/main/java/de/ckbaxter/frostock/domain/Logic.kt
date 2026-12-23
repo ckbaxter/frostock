@@ -21,6 +21,18 @@ fun statusFor(daysLeft: Int, soonDays: Int): Status = when {
 /** Standard-Haltbarkeit: Einfrierdatum plus 6 Monate, Monatsende wird von java.time korrekt behandelt. */
 fun defaultBestBefore(frozenOn: LocalDate): LocalDate = frozenOn.plusMonths(6)
 
+/** Höchstwert für Packungen und Portionen, wie am Server. */
+const val MAX_AMOUNT = 9999
+
+/**
+ * Menge in einem Eingabefeld um [delta] ändern, begrenzt auf 0 bis [MAX_AMOUNT]. Leer zählt als 0.
+ * Bei optionalen Mengen wird aus 0 wieder ein leeres Feld (keine Angabe).
+ */
+fun stepAmount(text: String, delta: Int, optional: Boolean): String {
+    val next = ((text.toIntOrNull() ?: 0) + delta).coerceIn(0, MAX_AMOUNT)
+    return if (optional && next == 0) "" else next.toString()
+}
+
 private val GERMAN_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
 /** Datum in deutscher Schreibweise (TT.MM.JJJJ). */

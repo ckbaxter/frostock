@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -14,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,19 +26,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.data.ArticleDraft
 import de.ckbaxter.frostock.data.State
+import de.ckbaxter.frostock.domain.MAX_AMOUNT
 import de.ckbaxter.frostock.domain.defaultBestBefore
-import kotlinx.coroutines.launch
+import de.ckbaxter.frostock.domain.stepAmount
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 /**
  * Artikel anlegen oder bearbeiten. Packungen, Gramm und Portionen lassen sich in beiden Fällen eingeben,
- * also auch nachträglich ergänzen oder (Gramm, Portionen) leeren. Daten werden über den Kalender gewählt.
+ * also auch nachträglich ergänzen oder (Gramm, Portionen) leeren. Packungen und Portionen
+ * gehen auch mit −1/+1. Daten werden über den Kalender gewählt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -133,25 +144,8 @@ fun ArticleForm(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = packs,
-                        onValueChange = { packs = it.filter(Char::isDigit).take(4) },
-                        label = { Text("Packungen") },
-                        singleLine = true,
-                        keyboardOptions = number,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = portions,
-                        onValueChange = { portions = it.filter(Char::isDigit).take(4) },
-                        label = { Text("Portionen") },
-                        placeholder = { Text("optional") },
-                        singleLine = true,
-                        keyboardOptions = number,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                AmountStepper(label = "Packungen", unit = "Packung", text = packs, optional = false) { packs = it }
+                AmountStepper(label = "Portionen", unit = "Portion", text = portions, optional = true) { portions = it }
                 OutlinedTextField(
                     value = grams,
                     onValueChange = { grams = it.filter(Char::isDigit).take(6) },
@@ -205,4 +199,54 @@ fun ArticleForm(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
+}
+
+/**
+ * Menge im Formular mit −1/+1 und direkt eingebbarer Zahl. Gespeichert wird erst mit dem Formular.
+ * Optionale Mengen dürfen leer bleiben: +1 beginnt dann bei 1, −1 führt von 1 zurück auf leer.
+ */
+@Composable
+private fun AmountStepper(
+    label: String,
+    unit: String,
+    text: String,
+    optional: Boolean,
+    onChange: (String) -> Unit,
+) {
+    val amount = text.toIntOrNull() ?: 0
+    val button = Modifier.width(52.dp).heightIn(min = 48.dp)
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        OutlinedButton(
+            onClick = { onChange(stepAmount(text, -1, optional)) },
+            enabled = amount > 0,
+            contentPadding = PaddingValues(0.dp),
+            modifier = button.semantics { contentDescription = "Eine $unit weniger" },
+        ) { Text("−1") }
+        OutlinedTextField(
+            value = text,
+            onValueChange = { onChange(it.filter(Char::isDigit).take(4)) },
+            placeholder = {
+                Text(if (optional) "–" else "0", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            ),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.width(72.dp).semantics { contentDescription = label },
+        )
+        Button(
+            onClick = { onChange(stepAmount(text, 1, optional)) },
+            enabled = amount < MAX_AMOUNT,
+            contentPadding = PaddingValues(0.dp),
+            modifier = button.semantics { contentDescription = "Eine $unit mehr" },
+        ) { Text("+1") }
+    }
 }
