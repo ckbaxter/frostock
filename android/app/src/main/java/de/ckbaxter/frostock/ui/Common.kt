@@ -106,7 +106,7 @@ fun ArticlePill(
                 "ÄLTESTE",
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 10.sp,
-                lineHeight = 12.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
