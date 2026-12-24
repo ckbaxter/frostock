@@ -23,7 +23,7 @@ Selbst gehostete Gefrierschrank-Verwaltung für Haushalte: zeigt, was wo liegt, 
 - Entnehmen, Umbuchen und Verlauf je Artikel
 - Gemeinsamer Stand in Android-App und Weboberfläche
 - Export und Import des Bestands als JSON in der Weboberfläche
-- Optional: entnommene Artikel auf eine Liste der App [Einkaufsliste](https://github.com/[GITHUB-OWNER]/einkaufsliste) setzen
+- Optional: entnommene Artikel auf eine Liste der App [Einkaufsliste](https://github.com/ckbaxter/einkaufsliste) setzen
 
 ## Schnellstart
 
@@ -36,9 +36,9 @@ Voraussetzungen:
 Server auf dem Docker-Host starten:
 
 ```bash
-git clone https://github.com/[GITHUB-OWNER]/frostock.git
+git clone https://github.com/ckbaxter/frostock.git
 cd frostock
-mkdir -p data && sudo chown 10001 data
+mkdir -p data && sudo chown -R 10001:10001 data   # Container läuft als Benutzer 10001, sonst startet er nicht
 make deploy
 docker logs frostock   # zeigt den Kopplungscode
 ```
@@ -46,7 +46,7 @@ docker logs frostock   # zeigt den Kopplungscode
 Danach:
 
 1. Weboberfläche unter `http://localhost:8080` bzw. über die HTTPS-Adresse öffnen und mit dem Code koppeln.
-2. Für Android die APK unter [Releases](https://github.com/[GITHUB-OWNER]/frostock/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
+2. Für Android die APK unter [Releases](https://github.com/ckbaxter/frostock/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
 
 Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:
 
