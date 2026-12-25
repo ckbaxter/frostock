@@ -50,7 +50,7 @@ class Prefs(context: Context) {
         return freezers.sortedBy { rank[id(it)] ?: Int.MAX_VALUE }
     }
 
-    /** Beim Start einmal am Tag auf GitHub nach einer neuen App-Version suchen. */
+    /** Beim Öffnen einmal am Tag auf GitHub nach einer neuen App-Version suchen. */
     var autoUpdateCheck: Boolean
         get() = sp.getBoolean(KEY_UPDATE_AUTO, true)
         set(value) = sp.edit().putBoolean(KEY_UPDATE_AUTO, value).apply()

@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Behoben: Die automatische Update-Suche lief nur, wenn die App neu gestartet wurde. Jetzt sucht sie auch, wenn du sie aus dem Hintergrund wieder öffnest und die letzte Prüfung einen Tag her ist.
+
 ## [1.8.0] - 2026-12-23
 
 - Mehr: Der Aufbau ist jetzt derselbe wie in der App Einkaufsliste. „Ansicht“ heißt „Design“.
