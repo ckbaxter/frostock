@@ -55,10 +55,10 @@ Danach:
 1. Weboberfläche unter `http://localhost:8080` bzw. über die HTTPS-Adresse öffnen und mit dem Code koppeln.
 2. Für Android die APK unter [Releases](https://github.com/ckbaxter/frostock/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
 
-Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:
+Der Code gilt 5 Minuten. Einen neuen für weitere Geräte zeigt jedes gekoppelte Gerät unter „Mehr“ → „Weiteres Gerät koppeln“, oder:
 
 ```bash
-docker exec frostock python -m frostock.cli new-code
+make new-code
 ```
 
 ## Konfiguration

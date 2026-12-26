@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Mehr → Geräte: „Weiteres Gerät koppeln“ zeigt einen neuen Kopplungscode, ohne Umweg über den Server. Auf dem Docker-Host geht es jetzt auch mit `make new-code`.
+- Behoben: Die Geräteliste unter „Mehr“ blieb nach einer Aktualisierung im Hintergrund bei „Lade …“ stehen.
+
 ## [1.4.0] - 2026-12-23
 
 - Einkaufsliste: Steht ein entnommener oder gelöschter Artikel schon auf der gewählten Einkaufsliste, fragt Frostock, ob die Menge erhöht werden soll (z. B. auf 2×). Bei Mengen wie „250 g“ kommt nur ein Hinweis. Dafür braucht es die nächste Version der Einkaufsliste nach 0.1.0.

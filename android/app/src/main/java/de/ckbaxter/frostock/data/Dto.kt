@@ -121,6 +121,10 @@ data class CodeResponse(val code: String, val expiresAt: String)
 @Serializable
 data class PairResponse(val token: String, val deviceId: String)
 
+/** Code zum Koppeln eines weiteren Geräts, 5 Minuten gültig. */
+@Serializable
+data class PairingCode(val code: String)
+
 @Serializable
 data class HealthResponse(val status: String = "", val version: String = "")
 

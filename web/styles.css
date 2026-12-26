@@ -185,6 +185,8 @@ label.field > span { display: block; font-size: 14px; color: var(--muted); margi
 
 /* ---------- Dialoge und Hinweise ---------- */
 
+.pair-code { font: 700 40px/1.2 ui-monospace, Menlo, Consolas, monospace; margin: 4px 0 12px; text-align: center; }
+
 .shop-lists { display: grid; gap: 8px; }
 .shop-lists .btn { min-height: 48px; justify-content: center; }
 

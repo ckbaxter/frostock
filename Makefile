@@ -15,7 +15,7 @@ IMAGE   ?= frostock
 COMPOSE ?= docker compose
 PYTHON  ?= python3
 
-.PHONY: help version pull deploy build deploy-local test run release android-release icon
+.PHONY: help version pull deploy build deploy-local new-code test test-web run release android-release icon
 
 # Hilfe: jedes Ziel mit einem "## Text" hinter dem Namen erscheint automatisch in "make help".
 help: ## Diese Übersicht anzeigen
@@ -33,9 +33,13 @@ help: ## Diese Übersicht anzeigen
 version: ## Server-Version aus der Datei VERSION ausgeben
 	@cat VERSION
 
-# Tests des Servers (pytest). Die Weboberfläche wird dabei mit ausgeliefert getestet.
-test: ## Tests ausführen (pytest, Server und Weboberfläche)
+# Tests des Servers (pytest). Vorher einmal: pip install -r requirements-dev.txt
+test: ## Tests des Servers ausführen (pytest)
 	$(PYTHON) -m pytest
+
+# Durchlauf der Weboberfläche. Vorher einmal: pip install -r requirements-web.txt && playwright install --with-deps webkit
+test-web: ## Weboberfläche im Browser durchspielen (WebKit)
+	$(PYTHON) -m pytest tests_web
 
 # Server lokal starten (ohne Docker). Daten landen in ./data, Port 8080.
 run: ## Server lokal starten (ohne Docker, Daten in ./data)
@@ -49,6 +53,10 @@ pull: ## Image aus der GitHub Container Registry holen
 # Neues Image holen und frostock neu erstellen
 deploy: pull ## Image holen und frostock neu erstellen
 	$(COMPOSE) up -d --force-recreate frostock
+
+# Kopplungscode für ein weiteres Gerät (der erste steht beim ersten Start auch im Log)
+new-code: ## Kopplungscode für ein Gerät erzeugen (gültig 5 Minuten)
+	$(COMPOSE) exec frostock python -m frostock.cli new-code
 
 # Image lokal bauen (Tags: <version> und latest), ohne Cache
 build: ## Image lokal bauen (Tags <version> und latest)

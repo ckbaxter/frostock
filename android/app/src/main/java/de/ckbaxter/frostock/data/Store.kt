@@ -198,6 +198,12 @@ class Store(private val api: Api) {
         return api.json.decodeFromString(HealthResponse.serializer(), text).version
     }
 
+    /** Erzeugt am Server einen Kopplungscode für ein weiteres Gerät. Ein früherer Code wird damit ungültig. */
+    suspend fun newPairingCode(): String {
+        val text = api.post("/devices/codes")
+        return api.json.decodeFromString(PairingCode.serializer(), text).code
+    }
+
     // --- Gefrierschränke und Fächer ---
 
     suspend fun createFreezer(name: String) = write {
