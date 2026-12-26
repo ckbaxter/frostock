@@ -7,7 +7,7 @@ const KEYS = { token: "frostock.token", device: "frostock.deviceId", density: "f
 const VIEWS = {
   bestand: { label: "Bestand", icon: "❄" },
   kategorien: { label: "Kategorien", icon: "🏷" },
-  mehr: { label: "Mehr", icon: "☰" },
+  mehr: { label: "Einstellungen", icon: "☰" },
 };
 // Packungen und Portionen in Einzelschritten, das Gewicht wird von Hand eingegeben
 const ADJUST_STEPS = {
@@ -95,7 +95,7 @@ function compartmentName(id) {
   return `${f ? f.name + " · " : ""}Fach ${c.number}${c.label ? " (" + c.label + ")" : ""}`;
 }
 
-/* Reihenfolge der Gefrierschränke: pro Gerät frei einstellbar (Mehr), gespeichert nur in diesem Browser. Neue stehen hinten. */
+/* Reihenfolge der Gefrierschränke: pro Gerät frei einstellbar (Einstellungen), gespeichert nur in diesem Browser. Neue stehen hinten. */
 function orderedFreezers() {
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem(KEYS.order) || "[]"); } catch { saved = []; }
@@ -352,7 +352,7 @@ function renderSetup() {
       <form class="card" data-form="pair">
         <img class="icon" src="/icons/icon.svg" alt="">
         <h1>Frostock koppeln</h1>
-        <p class="muted">Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Mehr, „Weiteres Gerät koppeln“. Beim ersten
+        <p class="muted">Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Einstellungen (in der Android-App unter Mehr), „Weiteres Gerät koppeln“. Beim ersten
           Gerät steht er im Log des Servers, oder du erzeugst ihn dort mit <code>make new-code</code>. Er gilt 5 Minuten.</p>
         <label class="field"><span>Kopplungscode</span>
           <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
@@ -511,7 +511,7 @@ let oldestIds = new Set();
 function viewBestand() {
   if (!state.freezers.size) {
     return `<div class="empty-state">Noch kein Gefrierschrank angelegt.<br><br>
-      <button class="btn primary" data-nav="mehr">Zu Mehr → Gefrierschränke</button></div>`;
+      <button class="btn primary" data-nav="mehr">Zu Einstellungen → Gefrierschränke</button></div>`;
   }
   const counts = counter();
   const selectedCats = [...ui.categories];

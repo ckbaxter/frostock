@@ -114,7 +114,7 @@ def menu(page, name):
 
 def test_weiteres_geraet_koppeln(open_page, browser, server):
     page = open_page("iPad")
-    menu(page, "Mehr")
+    menu(page, "Einstellungen")
     expect(page.locator("#devices")).to_contain_text("(dieses Gerät)")
 
     page.get_by_role("button", name="Weiteres Gerät koppeln").click()
@@ -140,13 +140,13 @@ def test_weiteres_geraet_koppeln(open_page, browser, server):
 
     dialog.get_by_role("button", name="Fertig").click()
     expect(dialog).to_be_hidden()
-    menu(page, "Mehr")
+    menu(page, "Einstellungen")
     expect(page.locator("#devices")).to_contain_text("Handy")
 
 
 def test_geraeteliste_bleibt_nach_aktualisierung(open_page):
     page = open_page("iPad")
-    menu(page, "Mehr")
+    menu(page, "Einstellungen")
     expect(page.locator("#devices")).to_contain_text("(dieses Gerät)")
     api(page, "POST", "/freezers", {"name": "Truhe Test"})
     expect(page.locator("#dyn")).to_contain_text("Truhe Test")

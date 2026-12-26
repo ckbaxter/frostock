@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Weboberfläche: Der Menüpunkt „Mehr“ heißt jetzt „Einstellungen“.
+
 ## [1.5.0] - 2026-12-26
 
 - Mehr → Geräte: „Weiteres Gerät koppeln“ zeigt einen neuen Kopplungscode, ohne Umweg über den Server. Auf dem Docker-Host geht es jetzt auch mit `make new-code`.

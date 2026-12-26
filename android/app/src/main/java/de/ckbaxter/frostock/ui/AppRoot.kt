@@ -93,7 +93,7 @@ fun AppRoot() {
                     c.logout(onServerFailed = {
                         Toast.makeText(
                             appContext,
-                            "Der Server hat die Abmeldung nicht bestätigt. Bitte das Gerät in der Web-App unter Mehr, Geräte abmelden.",
+                            "Der Server hat die Abmeldung nicht bestätigt. Bitte das Gerät in der Web-App unter Einstellungen, Geräte abmelden.",
                             Toast.LENGTH_LONG,
                         ).show()
                     })
