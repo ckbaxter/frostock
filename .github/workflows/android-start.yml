@@ -1,10 +1,9 @@
 name: Android-App starten
 
-# Baut die Release-Variante der App und prüft sie in einem Emulator: Sie muss starten (scripts/android_start_test.sh)
-# und wird danach gegen einen echten Server durchgespielt (scripts/android_e2e.py), danach „Frostock Solo“ ohne Server
-# (scripts/android_solo_e2e.py). Läuft bei Pull Requests, die App
-# oder Server berühren, vor jedem automatischen App-Release (dependency-release-android.yml) und per Knopf (Actions ->
-# Run workflow).
+# Baut beide Apps in der Release-Variante und prüft sie in einem Emulator: Die App mit Server muss starten
+# (scripts/android_start_test.sh) und wird gegen einen echten Server durchgespielt (scripts/android_e2e.py), danach
+# „Frostock Solo“ ohne Netz (scripts/android_solo_e2e.py). Läuft bei Pull Requests, die App oder Server berühren, vor
+# jedem automatischen App-Release (dependency-release-android.yml) und per Knopf (Actions -> Run workflow).
 # Signiert wird mit einem Wegwerf-Schlüssel, der echte Schlüssel wird hier nie gebraucht.
 
 on:
