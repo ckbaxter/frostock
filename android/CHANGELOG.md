@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Die Leiste unten zeigt nur noch Symbole, ohne Beschriftung.
+- „Mehr“ heißt in Hinweistexten und beim Vorlesen jetzt „Einstellungen“, wie in der Web-App.
+
 ## [1.9.0] - 2026-12-26
 
 - Mehr → Dieses Gerät: „Weiteres Gerät koppeln“ zeigt einen neuen Kopplungscode samt Server-Adresse.

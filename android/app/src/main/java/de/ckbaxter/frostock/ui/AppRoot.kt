@@ -14,7 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,10 +28,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import de.ckbaxter.frostock.data.UpdateState
 
+/** Die Leiste unten zeigt nur Symbole, [label] ist der Name für Vorlesehilfen (TalkBack). */
 private enum class Tab(val label: String, val icon: ImageVector) {
     BESTAND("Bestand", Icons.Filled.Home),
     KATEGORIEN("Kategorien", Icons.Filled.List),
-    MEHR("Mehr", Icons.Filled.Settings),
+    MEHR("Einstellungen", Icons.Filled.Settings),
 }
 
 /** Wurzel der Oberfläche: Kopplung oder Hauptansicht. */
@@ -79,7 +79,6 @@ fun AppRoot() {
                                 Icon(t.icon, contentDescription = t.label)
                             }
                         },
-                        label = { Text(t.label) },
                     )
                 }
             }
@@ -93,7 +92,7 @@ fun AppRoot() {
                     c.logout(onServerFailed = {
                         Toast.makeText(
                             appContext,
-                            "Der Server hat die Abmeldung nicht bestätigt. Bitte das Gerät in der Web-App unter Mehr, Geräte abmelden.",
+                            "Der Server hat die Abmeldung nicht bestätigt. Bitte das Gerät in der Web-App unter Einstellungen, Geräte abmelden.",
                             Toast.LENGTH_LONG,
                         ).show()
                     })

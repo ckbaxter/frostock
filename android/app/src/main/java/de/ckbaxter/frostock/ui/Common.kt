@@ -199,7 +199,7 @@ fun statusOf(s: String): Status = when (s) {
     else -> Status.OK
 }
 
-/** Überschrift eines Abschnitts unter Mehr. */
+/** Überschrift eines Abschnitts in den Einstellungen. */
 @Composable
 fun SectionTitle(text: String) = Text(
     text,

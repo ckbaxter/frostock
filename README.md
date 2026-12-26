@@ -55,7 +55,7 @@ Danach:
 1. Weboberfläche unter `http://localhost:8080` bzw. über die HTTPS-Adresse öffnen und mit dem Code koppeln.
 2. Für Android die APK unter [Releases](https://github.com/ckbaxter/frostock/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
 
-Der Code gilt 5 Minuten. Einen neuen für weitere Geräte zeigt jedes gekoppelte Gerät unter „Mehr“ → „Weiteres Gerät koppeln“, oder:
+Der Code gilt 5 Minuten. Einen neuen für weitere Geräte zeigt jedes gekoppelte Gerät unter „Einstellungen“ → „Weiteres Gerät koppeln“, oder:
 
 ```bash
 make new-code
@@ -90,7 +90,7 @@ git pull --ff-only
 make deploy
 ```
 
-Die Android-App sucht einmal am Tag nach Updates, außerdem unter Mehr → Updates.
+Die Android-App sucht einmal am Tag nach Updates, außerdem unter Einstellungen → Updates.
 
 Alle Daten liegen im Ordner `data/`. Für ein Backup diesen Ordner kopieren, am besten bei gestopptem Container.
 

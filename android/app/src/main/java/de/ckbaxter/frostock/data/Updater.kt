@@ -158,7 +158,7 @@ class Updater(
         _prompt.value = null
     }
 
-    /** Hinweis „Überspringen“: für diese Version nicht mehr von selbst fragen (unter Mehr bleibt sie sichtbar). */
+    /** Hinweis „Überspringen“: für diese Version nicht mehr von selbst fragen (in den Einstellungen bleibt sie sichtbar). */
     fun skip(info: UpdateInfo) {
         prefs.skippedUpdateVersion = info.version
         _prompt.value = null

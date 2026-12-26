@@ -43,7 +43,7 @@ import de.ckbaxter.frostock.data.State
 import kotlinx.coroutines.launch
 
 /**
- * Mehr: Design, Warnfrist, Gefrierschränke und Fächer, dieses Gerät (Verbindung, weiteres Gerät koppeln, Abmelden), Version, Updates.
+ * Einstellungen: Design, Warnfrist, Gefrierschränke und Fächer, dieses Gerät (Verbindung, weiteres Gerät koppeln, Abmelden), Version, Updates.
  * Aufbau und Aussehen sind auf die Einstellungen der App Einkaufsliste abgestimmt.
  */
 @Composable
