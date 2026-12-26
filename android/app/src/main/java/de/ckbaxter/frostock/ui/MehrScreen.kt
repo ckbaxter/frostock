@@ -33,14 +33,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.ckbaxter.frostock.data.Compartment
 import de.ckbaxter.frostock.data.Freezer
 import de.ckbaxter.frostock.data.State
 import kotlinx.coroutines.launch
 
 /**
- * Mehr: Design, Warnfrist, Gefrierschränke und Fächer, dieses Gerät (Verbindung, Abmelden), Version, Updates.
+ * Mehr: Design, Warnfrist, Gefrierschränke und Fächer, dieses Gerät (Verbindung, weiteres Gerät koppeln, Abmelden), Version, Updates.
  * Aufbau und Aussehen sind auf die Einstellungen der App Einkaufsliste abgestimmt.
  */
 @Composable
@@ -59,6 +62,7 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     var deletingFreezer by remember { mutableStateOf<Freezer?>(null) }
     var deletingCompartment by remember { mutableStateOf<Compartment?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var pairingCode by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val appVersion = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
@@ -202,6 +206,7 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
                 )
             }
         }
+        Button(onClick = { act { pairingCode = c.store.newPairingCode() } }) { Text("Weiteres Gerät koppeln") }
         OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
 
         SectionTitle("Version")
@@ -256,6 +261,27 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
             confirmLabel = "Entfernen",
             onConfirm = { deletingCompartment = null; act { c.store.deleteCompartment(comp) } },
             onDismiss = { deletingCompartment = null },
+        )
+    }
+
+    pairingCode?.let { code ->
+        AlertDialog(
+            onDismissRequest = { pairingCode = null },
+            title = { Text("Kopplungscode") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        code.chunked(3).joinToString(" "),
+                        fontSize = 40.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text("Gib ihn auf dem neuen Gerät ein, zusammen mit dieser Adresse:")
+                    Text(c.prefs.serverUrl.orEmpty(), fontWeight = FontWeight.Bold)
+                    Hint("5 Minuten gültig, einmal verwendbar. Ein neuer Code macht den vorigen ungültig.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { pairingCode = null }) { Text("Fertig") } },
         )
     }
 

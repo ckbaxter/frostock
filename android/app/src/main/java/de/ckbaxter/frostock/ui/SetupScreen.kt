@@ -48,8 +48,9 @@ fun SetupScreen(onPaired: () -> Unit) {
         ) {
             Text("Frostock einrichten", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Den Kopplungscode findest du im Server-Log oder erzeugst ihn mit " +
-                    "„docker exec … python -m frostock.cli new-code“. Er ist 5 Minuten gültig.",
+                "Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Mehr, „Weiteres Gerät koppeln“. " +
+                    "Beim ersten Gerät steht er im Log des Servers, oder du erzeugst ihn dort mit „make new-code“. " +
+                    "Er ist 5 Minuten gültig.",
                 style = MaterialTheme.typography.bodyMedium,
             )
 

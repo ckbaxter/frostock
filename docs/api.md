@@ -62,7 +62,7 @@ Abgeleitete Felder (nur in Antworten, nicht gespeichert):
 | GET | `/devices` | Gekoppelte Geräte |
 | DELETE | `/devices/{id}` | Gerät abmelden (Token wird ungültig). `me` steht für das anfragende Gerät |
 
-Beim ersten Start ohne gekoppeltes Gerät schreibt der Server einen Kopplungscode ins Log. Später erzeugt `docker exec frostock python -m frostock.cli new-code` einen neuen Code, ohne den Container neu zu starten (bis Server 1.2.7 mit `-w /srv/app` vor `frostock`). Der Code ist 5 Minuten gültig. Nach 5 Fehlversuchen wird der Code ungültig.
+Beim ersten Start ohne gekoppeltes Gerät schreibt der Server einen Kopplungscode ins Log. Später: `make new-code` auf dem Docker-Host oder auf einem gekoppelten Gerät unter Mehr, „Weiteres Gerät koppeln“. Der Code ist 5 Minuten gültig. Nach 5 Fehlversuchen wird der Code ungültig.
 
 ### Bestand
 

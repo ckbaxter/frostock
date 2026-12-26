@@ -352,8 +352,8 @@ function renderSetup() {
       <form class="card" data-form="pair">
         <img class="icon" src="/icons/icon.svg" alt="">
         <h1>Frostock koppeln</h1>
-        <p class="muted">Den Kopplungscode bekommst du vom Server: im Container-Log oder mit
-          <code>docker exec &lt;container&gt; python -m frostock.cli new-code</code>. Er gilt 5 Minuten.</p>
+        <p class="muted">Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Mehr, „Weiteres Gerät koppeln“. Beim ersten
+          Gerät steht er im Log des Servers, oder du erzeugst ihn dort mit <code>make new-code</code>. Er gilt 5 Minuten.</p>
         <label class="field"><span>Kopplungscode</span>
           <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
         <label class="field"><span>Name dieses Geräts</span>
@@ -375,6 +375,7 @@ function render() {
   renderBottomNav();
   renderTopbar();
   $("#dyn").innerHTML = viewHtml();
+  if (ui.view === "mehr") loadDevices();
   // Höhe der oberen Leiste merken, damit die Gefrierschrank-Köpfe direkt darunter kleben bleiben
   document.documentElement.style.setProperty("--topbar-h", `${$("#topbar").offsetHeight}px`);
   document.body.classList.toggle("dicht", localStorage.getItem(KEYS.density) !== "gross");
@@ -678,7 +679,11 @@ function viewMehr() {
       </div>
       <p class="hint">Der Import ersetzt den gesamten Bestand. Vorher legt der Server automatisch eine Sicherung an.</p>
     </div>
-    <div class="card" id="devices"><h2>Geräte</h2><p class="muted">Lade …</p></div>
+    <div class="card">
+      <h2>Geräte</h2>
+      <button class="btn" data-pair-code>Weiteres Gerät koppeln</button>
+      <div id="devices" style="margin-top:10px">${devicesHtml()}</div>
+    </div>
     <div class="card">
       <h2>Über</h2>
       <p class="muted">Frostock ${esc(state.health?.version || "")} · Server verbunden</p>
@@ -967,7 +972,6 @@ document.addEventListener("click", async (event) => {
       ui.view = d.nav;
       ui.detailId = null;
       render();
-      if (ui.view === "mehr") loadDevices();
       return;
     }
     if (d.freezer) {
@@ -1056,6 +1060,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (d.export !== undefined && t.hasAttribute("data-export")) { await exportData(); return; }
+    if (d.pairCode !== undefined) { await openPairingCode(); return; }
     if (d.logout !== undefined && t.hasAttribute("data-logout")) {
       if (!confirm("Dieses Gerät abmelden? Danach ist ein neuer Kopplungscode nötig.")) return;
       await api("DELETE", `/devices/${session.deviceId}`).catch(() => {});
@@ -1277,19 +1282,40 @@ async function importFile(file) {
   });
 }
 
-async function loadDevices() {
-  const el = $("#devices");
-  if (!el) return;
+/* Kopplungscode für ein weiteres Gerät. Als Dialog, damit ihn ein Sync im Hintergrund nicht überschreibt. */
+async function openPairingCode() {
   try {
-    const list = await api("GET", "/devices");
-    el.innerHTML = `<h2>Geräte</h2>` + list.map((d) => `
-      <div class="row" style="padding:6px 0;border-top:1px solid #E2E8F0">
-        <div class="grow"><b>${esc(d.name)}</b>${d.id === session.deviceId ? ' <span class="muted">(dieses Gerät)</span>' : ""}
-          <div class="muted" style="font-size:13px">zuletzt aktiv ${d.lastSeenAt ? fmtDateTime(d.lastSeenAt) : "–"}</div></div>
-        ${d.id === session.deviceId ? "" : `<button class="btn small danger" data-device-revoke="${d.id}">Abmelden</button>`}
-      </div>`).join("");
+    const { code } = await api("POST", "/devices/codes");
+    openDialog("Kopplungscode", `
+      <p class="pair-code">${esc(code.slice(0, 3))} ${esc(code.slice(3))}</p>
+      <p>Gib ihn auf dem neuen Gerät ein. Die Adresse des Servers:<br><b>${esc(location.origin)}</b></p>
+      <p class="hint">5 Minuten gültig, einmal verwendbar. Ein neuer Code macht den vorigen ungültig.</p>`,
+    `<button class="btn primary" data-close>Fertig</button>`);
   } catch (err) {
-    // Liste bleibt leer, wenn der Server nicht antwortet
+    toast(err instanceof ApiError ? err.message : "Keine Verbindung zum Server.");
+  }
+}
+
+/* Zuletzt geladene Geräte, damit die Liste beim Neuzeichnen nach einem Sync stehen bleibt (null = noch nicht geladen) */
+let devices = null;
+
+function devicesHtml() {
+  if (!devices) return '<p class="muted">Lade …</p>';
+  return devices.map((d) => `
+    <div class="row" style="padding:6px 0;border-top:1px solid #E2E8F0">
+      <div class="grow"><b>${esc(d.name)}</b>${d.id === session.deviceId ? ' <span class="muted">(dieses Gerät)</span>' : ""}
+        <div class="muted" style="font-size:13px">zuletzt aktiv ${d.lastSeenAt ? fmtDateTime(d.lastSeenAt) : "–"}</div></div>
+      ${d.id === session.deviceId ? "" : `<button class="btn small danger" data-device-revoke="${d.id}">Abmelden</button>`}
+    </div>`).join("");
+}
+
+async function loadDevices() {
+  try {
+    devices = await api("GET", "/devices");
+    const el = $("#devices");
+    if (el) el.innerHTML = devicesHtml();
+  } catch (err) {
+    // Die bisherige Liste bleibt stehen, wenn der Server nicht antwortet
   }
 }
 
