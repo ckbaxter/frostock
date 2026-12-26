@@ -7,7 +7,7 @@ const KEYS = { token: "frostock.token", device: "frostock.deviceId", density: "f
 const VIEWS = {
   bestand: { label: "Bestand", icon: "❄" },
   kategorien: { label: "Kategorien", icon: "🏷" },
-  mehr: { label: "Einstellungen", icon: "☰" },
+  mehr: { label: "Einstellungen", icon: "⚙" },
 };
 // Packungen und Portionen in Einzelschritten, das Gewicht wird von Hand eingegeben
 const ADJUST_STEPS = {
