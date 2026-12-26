@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-26
+
 - Weboberfläche: „Einstellungen“ hat jetzt ein Zahnrad als Symbol, wie in der Android-App.
 
 ## [1.5.1] - 2026-12-26
