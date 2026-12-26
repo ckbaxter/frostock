@@ -169,11 +169,12 @@ def tap(text, exact=False):
 
 def scroll_to(text, exact=False):
     """Nach unten blättern, bis der Text zu sehen ist. Listen zeichnen nur, was auf den Bildschirm passt."""
-    for _ in range(8):
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+    for _ in range(12):
         if find(text, exact):
             return
         # Oberhalb der unteren Menüleiste ansetzen, dort blättert nichts
-        adb("shell", "input", "swipe", "270", "700", "270", "300", "500")
+        adb("shell", "input", "swipe", *(str(int(v)) for v in (width / 2, height * 0.7, width / 2, height * 0.3)), "500")
         time.sleep(1)
     see(text, timeout=5)
 
