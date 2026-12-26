@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
+import de.ckbaxter.frostock.Variant
 import de.ckbaxter.frostock.data.UpdateState
 
 /** Die Leiste unten zeigt nur Symbole, [label] ist der Name für Vorlesehilfen (TalkBack). */
@@ -39,11 +40,11 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     MEHR("Einstellungen", Icons.Filled.Settings),
 }
 
-/** Wurzel der Oberfläche: Kopplung oder Hauptansicht. */
+/** Wurzel der Oberfläche: Kopplung oder Hauptansicht. Ohne Server gibt es nichts zu koppeln. */
 @Composable
 fun AppRoot() {
     val c = LocalContainer.current
-    var paired by remember { mutableStateOf(c.prefs.token != null && c.prefs.serverUrl != null) }
+    var paired by remember { mutableStateOf(Variant.SOLO || (c.prefs.token != null && c.prefs.serverUrl != null)) }
 
     if (!paired) {
         SetupScreen(onPaired = { paired = true })

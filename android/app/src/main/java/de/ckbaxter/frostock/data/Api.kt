@@ -1,6 +1,9 @@
 package de.ckbaxter.frostock.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -19,14 +22,38 @@ class ApiException(
 ) : Exception(message)
 
 /**
- * Dünner HTTP-Client um die Frostock-API. Fehlerhafte Antworten werden als [ApiException] geworfen,
- * damit die Oberfläche den Code auswerten kann (z. B. version_conflict).
+ * Die Schnittstelle aus docs/api.md. In der Server-App spricht dahinter der Server ([ServerApi]), in „Frostock Solo“
+ * das Handy selbst (LocalApi). Fehler kommen als [ApiException], damit die Oberfläche den Code auswerten kann
+ * (z. B. version_conflict).
  */
-class Api(
+interface Api {
+    val json: Json
+
+    /** Basis-URL inkl. /api/v1, z. B. https://frostock.example.de/api/v1 – oder null, wenn nicht eingerichtet. */
+    fun baseUrl(): String?
+
+    suspend fun get(path: String, query: List<Pair<String, String>> = emptyList()): String
+    suspend fun post(path: String, body: JsonElement? = null, authorized: Boolean = true): String
+    suspend fun patch(path: String, body: JsonElement): String
+    suspend fun delete(path: String, query: List<Pair<String, String>> = emptyList()): String
+
+    /**
+     * Meldet das Gerät mit [token] am Server ab. Adresse und Token kommen vom Aufrufer, weil sie lokal dann schon
+     * gelöscht sein können. True, wenn der Token danach sicher ungültig ist.
+     */
+    suspend fun revoke(base: String, token: String): Boolean
+
+    /** Liest den Ereignisstrom, bis die Verbindung endet, und ruft bei jeder gemeldeten Änderung [onChanged] auf. */
+    suspend fun listen(onChanged: suspend () -> Unit)
+}
+
+/** Dünner HTTP-Client um die Frostock-API. */
+class ServerApi(
     private val prefs: Prefs,
     private val client: OkHttpClient,
-) {
-    val json: Json = Json {
+    private val streamClient: OkHttpClient,
+) : Api {
+    override val json: Json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
         encodeDefaults = false
@@ -34,29 +61,21 @@ class Api(
 
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
-    /** Basis-URL inkl. /api/v1, z. B. https://frostock.example.de/api/v1 – oder null, wenn nicht eingerichtet. */
-    /** Gerätetoken für Anfragen, die außerhalb von [send] laufen (z. B. der Ereignisstrom). */
-    fun token(): String? = prefs.token
+    override fun baseUrl(): String? = prefs.serverUrl?.trimEnd('/')?.let { "$it/api/v1" }
 
-    fun baseUrl(): String? = prefs.serverUrl?.trimEnd('/')?.let { "$it/api/v1" }
-
-    suspend fun get(path: String, query: List<Pair<String, String>> = emptyList()): String =
+    override suspend fun get(path: String, query: List<Pair<String, String>>): String =
         send("GET", path, query, null, authorized = true)
 
-    suspend fun post(path: String, body: JsonElement? = null, authorized: Boolean = true): String =
+    override suspend fun post(path: String, body: JsonElement?, authorized: Boolean): String =
         send("POST", path, emptyList(), body, authorized)
 
-    suspend fun patch(path: String, body: JsonElement): String =
+    override suspend fun patch(path: String, body: JsonElement): String =
         send("PATCH", path, emptyList(), body, authorized = true)
 
-    suspend fun delete(path: String, query: List<Pair<String, String>> = emptyList()): String =
+    override suspend fun delete(path: String, query: List<Pair<String, String>>): String =
         send("DELETE", path, query, null, authorized = true)
 
-    /**
-     * Meldet das Gerät mit [token] am Server ab. Adresse und Token kommen vom Aufrufer, weil sie lokal dann schon
-     * gelöscht sein können. True, wenn der Token danach sicher ungültig ist.
-     */
-    suspend fun revoke(base: String, token: String): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun revoke(base: String, token: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val request = Request.Builder()
                 .url("$base/devices/me")
@@ -65,6 +84,35 @@ class Api(
                 .build()
             client.newCall(request).execute().use { it.isSuccessful || it.code == 401 }
         }.getOrDefault(false)
+    }
+
+    override suspend fun listen(onChanged: suspend () -> Unit) {
+        val base = baseUrl() ?: return
+        val token = prefs.token ?: return
+        val request = Request.Builder()
+            .url("$base/events")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "text/event-stream")
+            .build()
+        val call = streamClient.newCall(request)
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+
+        call.execute().use { response ->
+            if (!response.isSuccessful) throw IllegalStateException("events ${response.code}")
+            val source = response.body?.source() ?: throw IllegalStateException("kein Ereignisstrom")
+            var event: String? = null
+            while (currentCoroutineContext().isActive) {
+                val line = source.readUtf8Line() ?: break
+                when {
+                    line.startsWith("event:") -> event = line.removePrefix("event:").trim()
+                    line.isEmpty() -> {
+                        if (event == "changed") onChanged()
+                        event = null
+                    }
+                    // Zeilen mit ":" sind Keepalive-Pings und werden ignoriert.
+                }
+            }
+        }
     }
 
     private suspend fun send(

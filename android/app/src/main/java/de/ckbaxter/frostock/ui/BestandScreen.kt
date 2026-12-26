@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.ckbaxter.frostock.Variant
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.data.Compartment
 import de.ckbaxter.frostock.data.State
@@ -122,6 +123,11 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     val freezer = freezers.firstOrNull { it.id == freezerId }
     val all = freezer == null
 
+    if (Variant.SOLO && state.freezers.isEmpty()) {
+        // Lässt sich die Datei nicht lesen, steht hier der Grund. Ein leerer Bestand sähe wie Datenverlust aus.
+        if (state.loaded) FirstFreezer(notify) else SyncErrorBanner(Modifier.padding(top = 48.dp))
+        return
+    }
     if (state.freezers.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text("Noch kein Gefrierschrank angelegt. Das geht in den Einstellungen (Zahnrad unten).", style = MaterialTheme.typography.bodyLarge)
@@ -300,7 +306,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
 
             SyncErrorBanner()
 
-            PullToRefreshBox(
+            Refreshable(
                 isRefreshing = refreshing,
                 onRefresh = {
                     scope.launch {
@@ -432,6 +438,12 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     }
 }
 
+/** Herunterziehen zum Aktualisieren. Ohne Server gibt es nichts abzurufen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Refreshable(isRefreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    if (Variant.SOLO) Box(modifier) { content() } else PullToRefreshBox(isRefreshing, onRefresh, modifier) { content() }
+}
 
 /** Kopf eines Gefrierschranks in der Gesamtansicht. Bleibt beim Scrollen oben stehen, damit klar ist, in welchem Gefrierschrank man gerade ist. */
 @Composable

@@ -1,7 +1,7 @@
 name: Tests
 
 # Prüft Pull Requests, Pushes auf main und manuelle Starts. Welche Teile laufen, richtet sich nach den geänderten Dateien:
-#   Server:         app/, web/, tests/, scripts/, pytest.ini, requirements-dev.txt
+#   Server:         app/, web/, tests/, scripts/, android/app/src/solo/assets/, pytest.ini, requirements-dev.txt
 #   Weboberfläche:  app/, web/, tests_web/, requirements-web.txt, requirements-dev.txt
 #   Android-App:    android/
 # Nicht betroffene Jobs werden übersprungen. Ändert der Lauf diese Datei oder wurde er von Hand gestartet, laufen alle.
@@ -57,7 +57,7 @@ jobs:
 
           for bereich in server web android; do
             case "$bereich" in
-              server)  muster='^(app/|web/|tests/|scripts/|pytest\.ini$|requirements-dev\.txt$)' ;;
+              server)  muster='^(app/|web/|tests/|scripts/|android/app/src/solo/assets/|pytest\.ini$|requirements-dev\.txt$)' ;;
               web)     muster='^(app/|web/|tests_web/|requirements-web\.txt$|requirements-dev\.txt$)' ;;
               android) muster='^android/' ;;
             esac
@@ -158,7 +158,7 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Unit-Tests ausführen
-        run: gradle -p android testDebugUnitTest --stacktrace
+        run: gradle -p android testServerDebugUnitTest testSoloDebugUnitTest --stacktrace
 
   ci:
     name: CI

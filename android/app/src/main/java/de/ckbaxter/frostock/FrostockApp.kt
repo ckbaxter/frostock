@@ -1,7 +1,6 @@
 package de.ckbaxter.frostock
 
 import android.app.Application
-import de.ckbaxter.frostock.data.Api
 import de.ckbaxter.frostock.data.Prefs
 import de.ckbaxter.frostock.data.Shopping
 import de.ckbaxter.frostock.data.Store
@@ -39,11 +38,11 @@ class Container(app: Application) {
      * Eigener Client für den Ereignisstrom. Der Server schickt etwa alle 25 Sekunden einen Ping.
      * Kommt 75 Sekunden lang gar nichts, ist die Verbindung tot (z. B. nach WLAN-Wechsel) und wird neu aufgebaut.
      */
-    val streamClient: OkHttpClient = client.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()
+    private val streamClient: OkHttpClient = client.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()
 
-    val api = Api(prefs, client)
+    val api = Variant.api(app, prefs, client, streamClient)
     val store = Store(api)
-    val sync = SyncEngine(api, store, streamClient)
+    val sync = SyncEngine(api, store)
 
     /** Update-Prüfung über die GitHub-Releases (unabhängig vom eigenen Server). */
     val updater = Updater(app, prefs, client)

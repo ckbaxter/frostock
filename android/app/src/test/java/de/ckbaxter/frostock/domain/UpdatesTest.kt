@@ -89,6 +89,19 @@ class UpdatesTest {
     }
 
     @Test
+    fun jedeAppSiehtNurIhreEigenenReleases() {
+        fun release(tag: String, apk: String) = GhRelease(tag, assets = listOf(GhAsset(apk, "https://example.org/$apk")))
+        val releases = listOf(
+            release("android-v1.10.0", "frostock-1.10.0.apk"),
+            release("solo-v1.11.0", "frostock-solo-1.11.0.apk"),
+            release("v9.0.0", "server.apk"),
+        )
+        assertEquals("1.10.0" to "frostock-1.10.0.apk", pickUpdate(releases, "1.9.2")!!.let { it.version to it.apkName })
+        assertEquals("1.11.0" to "frostock-solo-1.11.0.apk", pickUpdate(releases, "1.10.0", SOLO_TAG_PREFIX)!!.let { it.version to it.apkName })
+        assertEquals(null, pickUpdate(releases, "1.10.0"))
+    }
+
+    @Test
     fun pruefungEinmalAmTag() {
         val tag = 24L * 60 * 60 * 1000
         assertTrue(updateCheckDue(0, 1_000))

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.ckbaxter.frostock.Container
+import de.ckbaxter.frostock.Variant
 import de.ckbaxter.frostock.data.ApiException
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.domain.Status
@@ -66,7 +67,7 @@ fun ApiException.userMessage(): String {
 
 fun Throwable.userMessage(): String = when (this) {
     is ApiException -> userMessage()
-    else -> "Keine Verbindung zum Server."
+    else -> if (Variant.SOLO) "Das hat nicht geklappt. Bitte noch einmal versuchen." else "Keine Verbindung zum Server."
 }
 
 /**
