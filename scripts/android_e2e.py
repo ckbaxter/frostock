@@ -172,7 +172,8 @@ def scroll_to(text, exact=False):
     for _ in range(8):
         if find(text, exact):
             return
-        adb("shell", "input", "swipe", "270", "850", "270", "450", "500")
+        # Oberhalb der unteren Menüleiste ansetzen, dort blättert nichts
+        adb("shell", "input", "swipe", "270", "700", "270", "300", "500")
         time.sleep(1)
     see(text, timeout=5)
 
