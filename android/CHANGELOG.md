@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-26
+
 - Die Leiste unten ist niedriger, dadurch ist mehr Platz für den Inhalt.
 
 ## [1.9.1] - 2026-12-26
