@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-26
+
 - Die Leiste unten zeigt nur noch Symbole, ohne Beschriftung.
 - „Mehr“ heißt in Hinweistexten und beim Vorlesen jetzt „Einstellungen“, wie in der Web-App.
 
