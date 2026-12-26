@@ -165,7 +165,7 @@ private fun entryText(entry: String): AnnotatedString = buildAnnotatedString {
 private const val DOWNLOAD_HINT =
     "„Herunterladen“ öffnet die APK im Browser. Nach dem Download auf die Datei tippen und installieren"
 
-/** Abschnitt „Updates“ unter Mehr: Status, Prüfen von Hand, Herunterladen, automatische Prüfung. */
+/** Abschnitt „Updates“ in den Einstellungen: Status, Prüfen von Hand, Herunterladen, automatische Prüfung. */
 @Composable
 fun UpdateSection() {
     val c = LocalContainer.current

@@ -352,7 +352,7 @@ function renderSetup() {
       <form class="card" data-form="pair">
         <img class="icon" src="/icons/icon.svg" alt="">
         <h1>Frostock koppeln</h1>
-        <p class="muted">Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Einstellungen (in der Android-App unter Mehr), „Weiteres Gerät koppeln“. Beim ersten
+        <p class="muted">Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Einstellungen, „Weiteres Gerät koppeln“. Beim ersten
           Gerät steht er im Log des Servers, oder du erzeugst ihn dort mit <code>make new-code</code>. Er gilt 5 Minuten.</p>
         <label class="field"><span>Kopplungscode</span>
           <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>

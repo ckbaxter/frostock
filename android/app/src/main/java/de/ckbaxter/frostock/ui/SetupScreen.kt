@@ -48,7 +48,7 @@ fun SetupScreen(onPaired: () -> Unit) {
         ) {
             Text("Frostock einrichten", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Mehr, „Weiteres Gerät koppeln“. " +
+                "Den Kopplungscode zeigt ein schon gekoppeltes Gerät unter Einstellungen, „Weiteres Gerät koppeln“. " +
                     "Beim ersten Gerät steht er im Log des Servers, oder du erzeugst ihn dort mit „make new-code“. " +
                     "Er ist 5 Minuten gültig.",
                 style = MaterialTheme.typography.bodyMedium,

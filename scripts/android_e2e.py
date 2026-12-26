@@ -246,7 +246,7 @@ def main():
     shot("02-bestand")
 
     print("Kopplungscode für ein weiteres Gerät")
-    tap("Mehr", exact=True)
+    tap("Einstellungen", exact=True)
     see("Design")
     scroll_to("Weiteres Gerät koppeln", exact=True)
     tap("Weiteres Gerät koppeln", exact=True)

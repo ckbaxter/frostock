@@ -124,7 +124,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
 
     if (state.freezers.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Noch kein Gefrierschrank angelegt. Das geht unter „Mehr“.", style = MaterialTheme.typography.bodyLarge)
+            Text("Noch kein Gefrierschrank angelegt. Das geht in den Einstellungen (Zahnrad unten).", style = MaterialTheme.typography.bodyLarge)
         }
         return
     }

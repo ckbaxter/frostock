@@ -4,7 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
-- Der Hinweis bei einer fehlgeschlagenen Abmeldung nennt den neuen Menünamen „Einstellungen“ der Web-App.
+- Die Leiste unten zeigt nur noch Symbole, ohne Beschriftung.
+- „Mehr“ heißt in Hinweistexten und beim Vorlesen jetzt „Einstellungen“, wie in der Web-App.
 
 ## [1.9.0] - 2026-12-26
 
