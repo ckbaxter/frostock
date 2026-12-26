@@ -42,8 +42,9 @@ jobs:
           # Höher als jede echte Version, sonst verdeckt der Hinweis auf ein Update die App im Durchlauf
           # Eintrag für die Testversion, damit der Durchlauf das Fenster „Neu in Version …“ zu sehen bekommt
           sed -i '0,/^## \[Unreleased\]/s//&\n\n## [999.0.0] - 2026-01-02\n\n- **Testlauf:** Neuerung nur im Test/' android/CHANGELOG.md
-          gradle -p android assembleServerRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
+          gradle -p android assembleServerRelease assembleSoloRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
           cp "$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)" neu.apk
+          cp "$(ls android/app/build/outputs/apk/solo/release/*.apk | head -n 1)" solo.apk
           git worktree add ../alt android-v1.9.2
           gradle -p ../alt/android assembleRelease --stacktrace -PappVersion=1.9.2 -PappVersionCode=10902
           cp "$(ls ../alt/android/app/build/outputs/apk/release/*.apk | head -n 1)" alt.apk
@@ -77,7 +78,24 @@ jobs:
           ram-size: 4096M
           emulator-boot-timeout: 600
           disable-animations: true
-          script: python -u scripts/android_update_test.py alt.apk neu.apk
+          script: |
+            adb shell wm size 1080x2340
+            adb shell wm density 420
+            python -u scripts/android_update_test.py alt.apk neu.apk
+            python -u scripts/android_solo_e2e.py solo.apk
+
+      - name: Bilder ins Protokoll
+        if: always()
+        run: |
+          pip install -q pillow
+          python - <<'P'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("e2e/*.png")):
+              im = Image.open(f).convert("RGB"); im = im.resize((540, im.height * 540 // im.width))
+              b = io.BytesIO(); im.quantize(128).save(b, "PNG", optimize=True); s = base64.b64encode(b.getvalue()).decode()
+              for i in range(0, len(s), 4000): print("IMG", f.split("/")[1], s[i:i + 4000])
+          P
 
       - name: Bildschirmfotos bereitstellen
         if: always()
