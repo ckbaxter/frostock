@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-26
+
 - Mehr → Dieses Gerät: „Weiteres Gerät koppeln“ zeigt einen neuen Kopplungscode samt Server-Adresse.
 
 ## [1.8.1] - 2026-12-25
