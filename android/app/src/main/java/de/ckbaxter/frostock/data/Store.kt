@@ -170,6 +170,14 @@ class Store(private val api: Api) {
         })
     }
 
+    /** Als angebrochen markieren oder die Markierung aufheben. Beim Entnehmen einer Packung entfällt sie von selbst. */
+    suspend fun setOpened(a: Article, opened: Boolean) = write {
+        api.patch("/articles/${a.id}", buildJsonObject {
+            put("version", a.version)
+            put("opened", opened)
+        })
+    }
+
     suspend fun adjust(a: Article, field: String, delta: Int) = write {
         api.post("/articles/${a.id}/adjust", buildJsonObject {
             put("field", field)

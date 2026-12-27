@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Neu: Artikel lassen sich als „Angebrochen“ markieren, mit einem Schalter im Artikel. Im Bestand steht dann „offen“ (bei mehreren Packungen „1 offen“), dazu gibt es den Filter „Angebrochen“. Wird eine Packung entnommen, entfällt die Markierung von selbst. Die Datenbank wird beim ersten Start automatisch ergänzt.
+
 ## [1.5.3] - 2026-12-27
 
 - Weboberfläche: Die Anzahl der Packungen steht im Bestand jetzt gut sichtbar neben dem Namen (z. B. „3×“), aber nur ab 2 Stück. „1 Pkg“ entfällt.

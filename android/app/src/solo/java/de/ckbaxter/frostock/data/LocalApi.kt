@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import java.io.File
 import java.io.IOException
@@ -60,6 +61,9 @@ private class Fields(body: JsonElement?) {
 
     /** Zahl, die auch null sein darf (keine Angabe). */
     fun optionalInt(key: String, range: IntRange): Int? = if (isNull(key)) null else int(key, range)
+
+    fun bool(key: String): Boolean? =
+        raw(key)?.let { p -> p.takeUnless(JsonPrimitive::isString)?.booleanOrNull ?: throw wrong() }
 
     fun version(): Int = need(int("version", 1..Int.MAX_VALUE))
     fun color(): String? = string("color", 7)?.also { if (!COLOR.matches(it)) throw wrong() }
@@ -234,7 +238,7 @@ class LocalApi(
             "categories/*" -> change { text(Category.serializer(), updateCategory(p.id, f.version(), f.name(40), f.color())) }
             "articles/*" -> change {
                 text(
-                    updateArticle(p.id, f.version()) {
+                    updateArticle(p.id, f.version(), f.bool("opened")) {
                         it.copy(
                             name = f.name(80) ?: it.name,
                             packs = f.int("packs", 0..MAX_COUNT) ?: it.packs,

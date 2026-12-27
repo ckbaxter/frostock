@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Neu: Artikel lassen sich als „Angebrochen“ markieren, mit einem Schalter im Artikel. Im Bestand steht dann „offen“ (bei mehreren Packungen „1 offen“), dazu gibt es den Filter „Angebrochen“. Wird eine Packung entnommen, entfällt die Markierung von selbst. Die App mit Server braucht dafür den nächsten Server-Release nach 1.5.3, vorher fehlt der Schalter.
+
 ## [1.12.0] - 2026-12-27
 
 - Bestand: Die Anzahl der Packungen steht jetzt gut sichtbar als „3×“ vor Gramm und Portionen, aber nur ab 2 Stück. „1 Pkg“ entfällt, Artikel ohne Packungen zeigen „leer“.

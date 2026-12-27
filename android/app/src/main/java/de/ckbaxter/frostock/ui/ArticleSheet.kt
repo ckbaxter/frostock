@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,10 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,8 +35,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,12 +49,13 @@ import de.ckbaxter.frostock.data.Movement
 import de.ckbaxter.frostock.data.State
 import de.ckbaxter.frostock.domain.germanDate
 import de.ckbaxter.frostock.domain.germanDateTime
+import de.ckbaxter.frostock.domain.openHint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
  * Detailblatt eines Artikels: Kategorien als farbige Pillen, Status mit Symbol und Farbe,
- * Notiz (falls vorhanden), Packungen und Portionen mit −1/+1, Gewicht von Hand,
+ * Notiz (falls vorhanden), Schalter „Angebrochen“, Packungen und Portionen mit −1/+1, Gewicht von Hand,
  * umbuchen, Verlauf, bearbeiten, löschen.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -133,6 +140,11 @@ fun ArticleSheet(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
+            }
+
+            // Ein Server bis Version 1.5 kennt die Markierung nicht, dann fehlt der Schalter
+            a.opened?.let { opened ->
+                OpenedSwitch(opened, a.packs) { value -> act { c.store.setOpened(a, value) } }
             }
 
             Stepper(
@@ -250,6 +262,30 @@ fun ArticleSheet(
     }
 }
 
+/** Schalter „Angebrochen“, die ganze Zeile ist antippbar. Ohne Packung ist er gesperrt. */
+@Composable
+private fun OpenedSwitch(opened: Boolean, packs: Int, onChange: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (opened) colors.primaryContainer else colors.surfaceVariant)
+            .toggleable(value = opened, enabled = packs > 0, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val text = if (opened) colors.onPrimaryContainer else colors.onSurfaceVariant
+        Icon(OpenPackIcon, contentDescription = null, tint = text, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Angebrochen", color = text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(openHint(packs, opened), color = text, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = opened, onCheckedChange = null, enabled = packs > 0)
+    }
+}
+
 /**
  * Menge mit −1/+1 und direkt eingebbarer Zahl. Die Eingabe wird mit „Fertig“ auf der Tastatur
  * oder beim Verlassen des Feldes übernommen.
@@ -326,6 +362,8 @@ private fun describe(m: Movement): String = when (m.kind) {
         "$name ${if (d > 0) "+$d" else "$d"}"
     }
     "move" -> "Umgebucht"
+    "open" -> "Angebrochen"
+    "close" -> "Nicht mehr angebrochen"
     "delete" -> "Gelöscht"
     else -> m.kind
 }

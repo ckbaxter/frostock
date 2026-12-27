@@ -439,7 +439,7 @@ function viewHtml() {
 /* Zählt für die Schnellfilter; die Suche und die Kategorie wirken auf alle Zahlen gleich. */
 function counter() {
   const byFreezer = new Map();
-  const bySoon = { all: 0, soon: 0, expired: 0 };
+  const bySoon = { all: 0, soon: 0, expired: 0, opened: 0 };
   for (const a of matchingArticles({ ignoreStatus: true, ignoreFreezer: true })) {
     const comp = state.compartments.get(a.compartmentId);
     if (comp) byFreezer.set(comp.freezerId, (byFreezer.get(comp.freezerId) || 0) + 1);
@@ -448,6 +448,7 @@ function counter() {
     bySoon.all += 1;
     if (a.status === "soon") bySoon.soon += 1;
     if (a.status === "expired") bySoon.expired += 1;
+    if (a.opened) bySoon.opened += 1;
   }
   return { byFreezer, bySoon };
 }
@@ -462,6 +463,7 @@ function matchingArticles({ ignoreStatus = false, ignoreFreezer = false } = {}) 
     if (q && !(a.name.toLowerCase().includes(q) || (a.note || "").toLowerCase().includes(q))) return false;
     if (!ignoreStatus && ui.status === "soon" && a.status !== "soon") return false;
     if (!ignoreStatus && ui.status === "expired" && a.status !== "expired") return false;
+    if (!ignoreStatus && ui.status === "opened" && !a.opened) return false;
     if (ui.categories.size) {
       const hit = a.categoryIds.some((id) => {
         if (ui.categories.has(id)) return true;
@@ -579,6 +581,7 @@ function viewBestand() {
       ${chip("all", "Alle", counts.bySoon.all)}
       ${chip("soon", "Bald fällig", counts.bySoon.soon, "soon")}
       ${chip("expired", "Abgelaufen", counts.bySoon.expired, "expired")}
+      ${chip("opened", "Angebrochen", counts.bySoon.opened, "opened")}
       <button class="chip" data-catpick>Kategorie ▾${selectedCats.length ? ` (${selectedCats.length})` : ""}</button>
     </div>
     ${groupChips}
@@ -593,6 +596,9 @@ function placeOf(a) {
   return comp ? `${freezer ? freezer.name : "?"} · Fach ${comp.number}` : "";
 }
 
+/* Aufgerissene Tüte, das Zeichen für „angebrochen“. */
+const OPEN_ICON = `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4l3.5 4L12 4l3.5 4L19 4v17H5z"/></svg>`;
+
 function pill(a, withPlace = false) {
   const empty = a.packs === 0;
   const st = empty ? "leer" : a.status === "expired" ? "abgel." : a.status === "soon" ? `${a.daysLeft} T` : "OK";
@@ -600,6 +606,7 @@ function pill(a, withPlace = false) {
   const count = a.packs > 1 ? ` <span class="qty" title="${a.packs} Packungen">${a.packs}×</span>` : "";
   const meta = [a.grams ? `${a.grams} g` : null, a.portions ? `${a.portions} Port.` : null]
     .filter(Boolean).join(" · ");
+  const opened = a.opened && !empty ? `<span class="open">${OPEN_ICON}${a.packs > 1 ? "1 offen" : "offen"}</span>` : "";
   const searching = Boolean(ui.q.trim());
   const oldest = oldestIds.has(a.id);
   const age = searching ? copyAgeLine(a.frozenOn) : "";
@@ -607,7 +614,7 @@ function pill(a, withPlace = false) {
   const color = safeColor(a.color);
   const text = /^#[0-9a-f]{6}$/i.test(a.textColor || "") ? a.textColor : "#FFFFFF";
   return `<button class="${cls}" style="--c:${color};--t:${empty ? "#64748B" : text}" data-article="${a.id}">
-    <span class="nm">${esc(a.name)}${count}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${age ? `<span class="meta age">${esc(age)}</span>` : ""}${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="st">${st}</span>${oldest ? `<span class="old-tag">Älteste</span>` : ""}</button>`;
+    <span class="nm">${esc(a.name)}${count}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${age ? `<span class="meta age">${esc(age)}</span>` : ""}${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="tags"><span class="st">${st}</span>${opened}</span>${oldest ? `<span class="old-tag">Älteste</span>` : ""}</button>`;
 }
 
 function viewKategorien() {
@@ -828,6 +835,15 @@ function openArticleForm(article = null, presetCompartmentId = null) {
   best.addEventListener("change", () => { best.dataset.touched = "1"; });
 }
 
+function openSwitch(a) {
+  const hint = a.packs === 0 ? "Keine Packung mehr da" : !a.opened ? "Alles noch verschlossen"
+    : a.packs > 1 ? `1 von ${a.packs} Packungen ist offen` : "Die Packung ist offen";
+  return `
+    <button type="button" class="switch-row" role="switch" aria-checked="${Boolean(a.opened)}" data-opened="${a.id}" ${a.packs === 0 ? "disabled" : ""}>
+      ${OPEN_ICON}<span class="grow"><b>Angebrochen</b><span class="muted">${hint}</span></span><span class="track"></span>
+    </button>`;
+}
+
 function articleDetailHtml(a) {
   const comp = compartmentName(a.compartmentId);
   const status = a.packs === 0 ? "leer"
@@ -843,6 +859,7 @@ function articleDetailHtml(a) {
       ${a.note ? `<p>${esc(a.note)}</p>` : ""}
       <div class="chips" style="padding:6px 0 0">${cats || '<span class="muted">Ohne Kategorie</span>'}</div>
     </div>
+    ${openSwitch(a)}
     ${Object.keys(ADJUST_STEPS).map((f) => stepper(a.id, a, f)).join("")}
     <form class="stepper" data-form="grams" data-id="${a.id}" style="margin-bottom:10px">
       <span class="name">Gramm</span>
@@ -918,6 +935,8 @@ function movementText(m) {
     case "create": return `Eingelagert: ${delta} Pkg (${device})`;
     case "adjust": return `${esc(FIELD_LABEL[m.field] || m.field)} ${sign}${delta} (${device})`;
     case "move": return `Umgebucht von ${esc(compartmentName(m.fromCompartmentId))} nach ${esc(compartmentName(m.toCompartmentId))}`;
+    case "open": return `Angebrochen (${device})`;
+    case "close": return `Nicht mehr angebrochen (${device})`;
     case "delete": return "Entfernt";
     default: return esc(m.kind);
   }
@@ -996,6 +1015,12 @@ document.addEventListener("click", async (event) => {
       if (!a) return;
       await write(() => api("POST", `/articles/${id}/adjust`, { field, delta: Number(delta), version: a.version }));
       if (field === "packs" && Number(delta) < 0 && a.packs > 0) askShoppingList(a.name);
+      return;
+    }
+    if (d.opened) {
+      const a = state.articles.get(d.opened);
+      if (a) await write(() => api("PATCH", `/articles/${a.id}`, { version: a.version, opened: !a.opened }));
+      $("#dlg [data-opened]")?.focus();
       return;
     }
     if (d.move) {

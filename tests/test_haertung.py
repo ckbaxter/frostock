@@ -110,6 +110,7 @@ def test_export_laesst_sich_unveraendert_wieder_einlesen(client, seeded):
     lasagne = seeded["lasagne"]
     client.post(f"/api/v1/articles/{lasagne['id']}/adjust", json={"field": "packs", "delta": 1, "version": 1})
     client.post(f"/api/v1/articles/{lasagne['id']}/move", json={"compartmentId": seeded["comp2"]["id"], "version": 2})
+    client.patch(f"/api/v1/articles/{lasagne['id']}", json={"opened": True, "version": 3})
     before = client.get("/api/v1/export").json()
     assert client.post("/api/v1/import", json={**before, "confirm": "ERSETZEN"}).status_code == 200
     after = client.get("/api/v1/export").json()
@@ -122,6 +123,15 @@ def test_export_laesst_sich_unveraendert_wieder_einlesen(client, seeded):
         return value
 
     assert plain(after) == plain(before)
+    assert [a["name"] for a in after["articles"] if a["opened"]] == ["Lasagne"]
+
+
+def test_import_ohne_angabe_ist_nicht_angebrochen(client, seeded):
+    data = client.get("/api/v1/export").json()
+    for article in data["articles"]:  # Export aus Version 1.5
+        del article["opened"]
+    assert client.post("/api/v1/import", json={**data, "confirm": "ERSETZEN"}).status_code == 200
+    assert {a["opened"] for a in client.get("/api/v1/articles").json()} == {False}
 
 
 # ---------- Geräte ----------

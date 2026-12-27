@@ -56,6 +56,8 @@ data class Article(
     val packs: Int,
     val grams: Int? = null,
     val portions: Int? = null,
+    /** Eine Packung ist angebrochen. Null, wenn der Server das noch nicht kennt (bis Version 1.5). */
+    val opened: Boolean? = null,
     val frozenOn: String,
     val bestBefore: String,
     val note: String? = null,

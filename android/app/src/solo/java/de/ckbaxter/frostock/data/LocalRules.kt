@@ -172,16 +172,24 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
         return a
     }
 
-    /** Stammdaten und Mengen. Geänderte Mengen landen im Verlauf. */
-    fun updateArticle(id: String, version: Int, change: (Article) -> Article): Article {
+    /**
+     * Stammdaten und Mengen. Geänderte Mengen landen im Verlauf. Werden es weniger Packungen, war die angebrochene
+     * dabei: Die Markierung entfällt, wenn [opened] nichts anderes vorgibt.
+     */
+    fun updateArticle(id: String, version: Int, opened: Boolean? = null, change: (Article) -> Article): Article {
         val old = checked(ARTICLES, id, version)
         val changed = change(old)
-        val a = write(ARTICLES, changed.copy(categoryIds = checkCategories(changed.categoryIds)))
+        if (opened == true && changed.packs == 0) throw invalid("Ohne Packung lässt sich nichts als angebrochen markieren.")
+        val wasOpened = old.opened == true
+        val isOpened = opened ?: (wasOpened && changed.packs >= old.packs)
+        val a = write(ARTICLES, changed.copy(categoryIds = checkCategories(changed.categoryIds), opened = isOpened))
         listOf(
             Triple("packs", old.packs, a.packs),
             Triple("grams", old.grams ?: 0, a.grams ?: 0),
             Triple("portions", old.portions ?: 0, a.portions ?: 0),
         ).forEach { (field, before, after) -> if (after != before) log(a, "adjust", field = field, delta = after - before) }
+        // Fällt die Markierung mit einer entnommenen Packung weg, steht im Verlauf schon die Entnahme
+        if (isOpened != wasOpened && a.packs >= old.packs) log(a, if (isOpened) "open" else "close")
         return a
     }
 
@@ -204,7 +212,8 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
         val a = write(
             ARTICLES,
             when (field) {
-                "packs" -> old.copy(packs = value)
+                // Die angebrochene Packung wird zuerst aufgebraucht
+                "packs" -> old.copy(packs = value, opened = old.opened == true && value > current)
                 "grams" -> old.copy(grams = value)
                 else -> old.copy(portions = value)
             },
@@ -242,6 +251,7 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
         val days = daysLeft(LocalDate.parse(a.bestBefore), today)
         return a.copy(
             categoryIds = categories.map { it.id },
+            opened = a.opened == true,
             status = when (statusFor(days, book.soonDays)) {
                 Status.EXPIRED -> "expired"
                 Status.SOON -> "soon"

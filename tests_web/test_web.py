@@ -184,6 +184,46 @@ def test_anzahl_nur_ab_zwei(open_page):
     if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"])
 
 
+def test_angebrochen_markieren(open_page):
+    page, other = open_page("iPad"), open_page("Handy", viewport={"width": 390, "height": 844})
+    freezer = api(page, "POST", "/freezers", {"name": "Küche"})
+    compartment = api(page, "POST", "/compartments", {"freezerId": freezer["id"], "number": 1})
+    for name, packs in (("Brokkoli", 1), ("Erbsen", 2), ("Spinat", 0)):
+        api(page, "POST", "/articles", {"name": name, "packs": packs, "compartmentId": compartment["id"],
+                                        "categoryIds": [], "frozenOn": "2026-12-01"})
+    pill = lambda p, name: p.locator(".pill", has_text=name)
+    dialog = page.locator("#dlg")
+    switch = dialog.get_by_role("switch", name="Angebrochen")
+
+    pill(page, "Erbsen").click()
+    expect(switch).to_have_attribute("aria-checked", "false")
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "true")
+    expect(switch).to_contain_text("1 von 2 Packungen ist offen")
+    expect(dialog.locator("#history")).to_contain_text("Angebrochen")
+    expect(pill(other, "Erbsen").locator(".open")).to_have_text("1 offen")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-dialog.png")
+    dialog.get_by_role("button", name="Fertig").click()
+
+    pill(page, "Brokkoli").click()
+    switch.click()
+    dialog.get_by_role("button", name="Fertig").click()
+    expect(pill(page, "Brokkoli").locator(".open")).to_have_text("offen")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-bestand.png")
+    page.get_by_role("button", name="Angebrochen 2").click()
+    expect(page.locator(".pill")).to_have_count(2)
+
+    # Eine Packung entnehmen hebt die Markierung auf
+    pill(page, "Erbsen").click()
+    dialog.locator("[data-adj$='|packs|-1']").click()
+    expect(switch).to_have_attribute("aria-checked", "false")
+    dialog.get_by_role("button", name="Fertig").click()
+    expect(page.locator(".pill")).to_have_count(1)
+    page.get_by_role("button", name="Alle").click()
+    pill(page, "Spinat").click()
+    expect(switch).to_be_disabled()
+
+
 def test_falscher_code(open_page, browser, server):
     context = browser.new_context(**IPAD)
     page = context.new_page()

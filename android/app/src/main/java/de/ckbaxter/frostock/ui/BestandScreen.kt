@@ -78,6 +78,7 @@ internal enum class StatusFilter(val label: String, val status: String?) {
     ALL("Alle", null),
     SOON("Bald fällig", "soon"),
     EXPIRED("Abgelaufen", "expired"),
+    OPENED("Angebrochen", "opened"),
 }
 
 private const val ALL_FREEZERS = "all"
@@ -142,7 +143,11 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
     val q = query.trim().lowercase()
 
     fun matches(a: Article, status: String?): Boolean {
-        if (status != null && a.status != status) return false
+        if (status == StatusFilter.OPENED.status) {
+            if (a.opened != true) return false
+        } else if (status != null && a.status != status) {
+            return false
+        }
         if (q.isNotEmpty() && !a.name.lowercase().contains(q) && !(a.note ?: "").lowercase().contains(q)) return false
         return matchesCategoryFilter(a.categoryIds, catFilter, parentOf)
     }
@@ -258,7 +263,9 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                     modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    StatusFilter.entries.forEach { f ->
+                    // Kennt der Server die Markierung noch nicht, hätte der Filter nie einen Treffer
+                    val entries = StatusFilter.entries.filter { f -> f != StatusFilter.OPENED || state.articles.any { it.opened != null } }
+                    entries.forEach { f ->
                         FilterChip(
                             selected = filter == f,
                             onClick = { filter = f },

@@ -189,4 +189,15 @@ class LogicTest {
         assertEquals("450 g · 3 Port.", detailLine(3, 450, 3))
         assertEquals("leer · 450 g", detailLine(0, 450, null))
     }
+
+    @Test
+    fun kennzeichenFuerAngebrochene() {
+        assertEquals("offen", openLabel(1, true))
+        assertEquals("1 offen", openLabel(3, true))
+        assertEquals(null, openLabel(0, true))
+        assertEquals(null, openLabel(2, false))
+        assertEquals(null, openLabel(2, null))
+        assertEquals("1 von 3 Packungen ist offen", openHint(3, true))
+        assertEquals("Keine Packung mehr da", openHint(0, false))
+    }
 }

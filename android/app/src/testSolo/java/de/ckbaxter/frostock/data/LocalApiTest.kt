@@ -44,6 +44,7 @@ class LocalApiTest {
             when (value) {
                 null -> put(key, JsonNull)
                 is Int -> put(key, value)
+                is Boolean -> put(key, value)
                 is List<*> -> putJsonArray(key) { value.forEach { add(JsonPrimitive(it as String)) } }
                 else -> put(key, value as String)
             }
@@ -221,6 +222,27 @@ class LocalApiTest {
         assertEquals(2, history(a.id).size)
         assertEquals(1, article(post("/articles/${a.id}/adjust", "version" to 2, "field" to "portions", "delta" to 1)).portions)
         invalid { post("/articles/${a.id}/adjust", "version" to 3, "field" to "name", "delta" to 1) }
+    }
+
+    @Test
+    fun entnahmeHebtAngebrochenAuf() {
+        val a = add(compartment(freezer()), "Lasagne", "packs" to 2, "portions" to 4)
+        val url = "/articles/${a.id}"
+        assertEquals(false, a.opened)
+        assertEquals(true, article(patch(url, "version" to 1, "opened" to true)).opened)
+        assertEquals(true, article(post("$url/adjust", "version" to 2, "field" to "packs", "delta" to 1)).opened)
+        assertEquals(true, article(post("$url/adjust", "version" to 3, "field" to "portions", "delta" to -1)).opened)
+        api = open() // bleibt nach einem Neustart erhalten
+        assertEquals(true, live("Lasagne").opened)
+        assertEquals(false, article(post("$url/adjust", "version" to 4, "field" to "packs", "delta" to -1)).opened)
+        patch(url, "version" to 5, "opened" to true)
+        assertEquals(false, article(patch(url, "version" to 6, "packs" to 1)).opened)
+        patch(url, "version" to 7, "opened" to true)
+        assertEquals(false, article(patch(url, "version" to 8, "opened" to false)).opened)
+        assertEquals(listOf("close", "open", "open", "open"), history(a.id).map { it.kind }.filter { it == "open" || it == "close" })
+        assertEquals(false, article(patch(url, "version" to 9, "packs" to 0)).opened)
+        invalid { patch(url, "version" to 10, "opened" to true) }
+        invalid { patch(url, "version" to 10, "opened" to "true") }
     }
 
     @Test
