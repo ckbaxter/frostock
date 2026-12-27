@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Frostock Solo</string>
+    <!-- Heller als die App mit Server (#0E4F8B), damit sich beide auf dem Startbildschirm unterscheiden -->
+    <color name="ic_launcher_background">#2F8FDB</color>
+</resources>

@@ -1,6 +1,6 @@
 # Frostock – Umsetzungsplan
 
-Frostock ist eine Verwaltung für zwei Gefriergeräte im Heimnetz: Was liegt wo, wie viel ist da, was wird bald fällig. Der Server läuft als Docker-Container auf dem vorhandenen Docker-Host im Heimnetz. Die Android-App und die Weboberfläche (für das iPad) greifen darauf zu, alle Geräte zeigen denselben Stand. Offline-Betrieb ist nicht nötig, und es gibt keinen Zugriff von außen.
+Frostock ist eine Verwaltung für zwei Gefriergeräte im Heimnetz: Was liegt wo, wie viel ist da, was wird bald fällig. Der Server läuft als Docker-Container auf dem vorhandenen Docker-Host im Heimnetz. Die Android-App und die Weboberfläche (für das iPad) greifen darauf zu, alle Geräte zeigen denselben Stand. Für ein einzelnes Handy ohne Server gibt es dazu die eigene App „Frostock Solo“ (siehe unten). Offline-Betrieb ist nicht nötig, und es gibt keinen Zugriff von außen.
 
 Dieses Dokument ist der Plan für die Umsetzung. Die Mockups liegen als Claude-Artefakt "Gefrierschrank-App: Mockups" (Stand Dezember 2026, Links im Projekt).
 
@@ -47,6 +47,17 @@ Technik (bestätigt): Python mit FastAPI, ausgeliefert mit uvicorn (andere Proje
 - Live-Updates per Server-Sent Events. Wenn die Verbindung abbricht, holen die Clients den Stand neu ab.
 - Jeder Datensatz hat eine Versionsnummer. Eine Änderung schickt die Version mit, die sie ersetzt. Passt sie nicht mehr (ein anderes Gerät hat zwischenzeitlich geändert), antwortet der Server mit 409 und dem aktuellen Stand, und das Gerät zeigt den Konflikt an.
 - Jeder Datensatz hat UUID, Version, Änderungszeitpunkt und bei Löschung einen Tombstone (Löschmarkierung), damit Löschungen auch auf andere Geräte kommen.
+
+### Frostock Solo
+
+Eigene Android-App ohne Server, als zweite Build-Variante (`solo` neben `server`) aus demselben Code. Beschreibung für Nutzer: [`solo.md`](solo.md).
+
+- `data/Api.kt` ist die Schnittstelle aus [`api.md`](api.md). In der Server-App antwortet der Server (`ServerApi`), in Solo das Handy selbst (`LocalApi`). Oberfläche und Abgleich sind gemeinsam, `Variant.SOLO` blendet aus, was es ohne Server nicht gibt.
+- `LocalRules` überträgt die Regeln aus `app/frostock/service.py` und `schemas.py` nach Kotlin. **Ändert sich eine Regel am Server, gehört sie auch dorthin**, die Tests stehen in `LocalApiTest` und folgen `tests/test_api.py`.
+- Die Standardkategorien stehen zusätzlich in `android/app/src/solo/assets/default_categories.json`. Ein Test vergleicht sie mit `db.py`.
+- `LocalStore` hält den Bestand in einer JSON-Datei und den Stand davor als Kopie. Eine unlesbare Datei führt zu einer Meldung und nie zu einem leeren Bestand. Der Verlauf ist auf 2.000 Einträge begrenzt.
+- Die Sicherung von Android ist nur in Solo erlaubt, dort gibt es kein Gerätetoken zu schützen.
+- Bewusst nicht dabei: Einkaufsliste, Export, Import, Wechsel zwischen den Apps.
 
 ### Datenmodell (Entwurf)
 
@@ -101,9 +112,9 @@ Jede Phase endet mit einem Release-Tag. Die Server-Version und die App-Version w
 ## Release und Pakete
 
 - **Server und Weboberfläche:** Ein Tag `vX.Y.Z` (`make release V=X.Y.Z`) baut das Image, veröffentlicht es in der GitHub Container Registry als `ghcr.io/ckbaxter/frostock` mit den Tags `X.Y.Z`, `X.Y` und `latest` und legt danach ein GitHub-Release an. Die Beschreibung kommt aus dem Abschnitt `## [X.Y.Z]` in `CHANGELOG.md`.
-- **Android-App:** Ein Tag `android-vX.Y.Z` (`make android-release V=X.Y.Z`) baut eine signierte APK und hängt sie als `frostock-X.Y.Z.apk` an ein GitHub-Release. Die Beschreibung kommt aus `android/CHANGELOG.md`.
+- **Android-App:** Ein Tag `android-vX.Y.Z` (`make android-release V=X.Y.Z`) baut beide Apps signiert und legt zwei GitHub-Releases an: `android-vX.Y.Z` mit `frostock-X.Y.Z.apk` und `solo-vX.Y.Z` mit `frostock-solo-X.Y.Z.apk`. Nie zwei APKs in ein Release legen: Installierte Apps nehmen die erste aus `android-v…`. Nur Solo gilt als „Latest“, darauf zeigt der Download-Link in `solo.md`. Die Beschreibung kommt aus `android/CHANGELOG.md`.
 - **Signatur:** Die App-Signatur liegt als Secret im Repository (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). Der Keystore selbst wird nie committet, und eine Sicherungskopie gehört außerhalb des Repositorys. Geht der Keystore verloren, lässt sich keine neue Version mehr über die alte installieren.
-- **App-Updates:** Die App fragt `GET https://api.github.com/repos/ckbaxter/Frostock/releases` ab, nimmt nur Tags `android-v*` (keine Entwürfe und Vorabversionen) und vergleicht mit der installierten Version. Gesucht wird einmal am Tag beim Öffnen (auch aus dem Hintergrund) und von Hand unter Einstellungen → Updates. „Herunterladen“ öffnet die APK im Browser, installiert wird über den Paket-Installer von Android, der auch die Signatur prüft. Die App hat bewusst kein `REQUEST_INSTALL_PACKAGES`: Mit dieser Berechtigung und eigenem Download stufte Play Protect sie als gefährlich ein (Version 1.4.0). Das setzt ein öffentliches Repository voraus, sonst antwortet die API ohne Token mit 404. Das Fenster zum Update (beim Öffnen und bei der Suche von Hand) zeigt die Änderungen aller Versionen seit der installierten.
+- **App-Updates:** Die App fragt `GET https://api.github.com/repos/ckbaxter/Frostock/releases` ab, nimmt nur Tags der eigenen App (`android-v*` bzw. `solo-v*`, keine Entwürfe und Vorabversionen) und vergleicht mit der installierten Version. Gesucht wird einmal am Tag beim Öffnen (auch aus dem Hintergrund) und von Hand unter Einstellungen → Updates. „Herunterladen“ öffnet die APK im Browser, installiert wird über den Paket-Installer von Android, der auch die Signatur prüft. Die App hat bewusst kein `REQUEST_INSTALL_PACKAGES`: Mit dieser Berechtigung und eigenem Download stufte Play Protect sie als gefährlich ein (Version 1.4.0). Das setzt ein öffentliches Repository voraus, sonst antwortet die API ohne Token mit 404. Das Fenster zum Update (beim Öffnen und bei der Suche von Hand) zeigt die Änderungen aller Versionen seit der installierten.
 - **Neuerungen in der App:** `android/CHANGELOG.md` wird beim Bauen in die App kopiert. Nach einem Update zeigt sie beim ersten Start einmal die neuen Abschnitte, außer es sind nur Einträge „Technische Komponenten im Hintergrund wurden aktualisiert …“. Alle Versionen stehen unter Einstellungen → Updates → „Was ist neu?“.
 - **Pakete:** Die Sichtbarkeit des GHCR-Pakets wird unabhängig vom Repository eingestellt. Ist es privat, braucht der Docker-Host einen Login bei ghcr.io mit einem Token, das Paket lesen darf. Das Token gehört in die Umgebung des Hosts, nicht ins Repository.
 - **Deployment auf dem Host:** `make deploy` holt das neue Image und startet den Container neu. Die `.env` mit Port und Image liegt nur auf dem Host.

@@ -1,11 +1,13 @@
 package de.ckbaxter.frostock.data
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -208,6 +210,17 @@ class Store(private val api: Api) {
 
     suspend fun createFreezer(name: String) = write {
         api.post("/freezers", buildJsonObject { put("name", name) })
+    }
+
+    /** Gefrierschrank samt Fächern 1 bis [compartments] anlegen. Läuft zu Ende, auch wenn die Oberfläche inzwischen wechselt. */
+    suspend fun createFreezer(name: String, compartments: Int) = withContext(NonCancellable) {
+        write {
+            val text = api.post("/freezers", buildJsonObject { put("name", name) })
+            val id = api.json.decodeFromString(Freezer.serializer(), text).id
+            for (number in 1..compartments) {
+                api.post("/compartments", buildJsonObject { put("freezerId", id); put("number", number) })
+            }
+        }
     }
 
     suspend fun renameFreezer(f: Freezer, name: String) = write {

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.ckbaxter.frostock.Variant
 import de.ckbaxter.frostock.data.SyncStatus
 import de.ckbaxter.frostock.domain.syncedLabel
 import kotlinx.coroutines.delay
@@ -47,7 +48,7 @@ fun SyncStatus.successText(now: Long): String =
 fun SyncErrorBanner(modifier: Modifier = Modifier) {
     val (status, now) = rememberSyncStatus()
     val error = status.lastError ?: return
-    val stand = status.lastSuccessAt?.let { " · Stand: ${syncedLabel(it, now)}" } ?: ""
+    val stand = status.lastSuccessAt?.takeUnless { Variant.SOLO }?.let { " · Stand: ${syncedLabel(it, now)}" } ?: ""
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -68,6 +69,7 @@ fun SyncErrorBanner(modifier: Modifier = Modifier) {
 /** Dezente Zeile am Ende einer Liste: wann zuletzt erfolgreich aktualisiert wurde. */
 @Composable
 fun SyncFooter(modifier: Modifier = Modifier) {
+    if (Variant.SOLO) return // Ohne Server gibt es nichts abzugleichen
     val (status, now) = rememberSyncStatus()
     Text(
         status.successText(now) + " · Zum Aktualisieren nach unten ziehen",

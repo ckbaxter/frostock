@@ -2,6 +2,8 @@
 
 Selbst gehostete Gefrierschrank-Verwaltung für Haushalte: zeigt, was wo liegt, wie viel da ist und was bald fällig wird.
 
+> **Kein Server, kein Docker?** Dann nimm [**Frostock Solo**](docs/solo.md): eine eigene Android-App, die komplett ohne Server auf einem einzelnen Handy läuft. Herunterladen, öffnen, loslegen. Zur [Anleitung](docs/solo.md).
+
 ![Server](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Ffrostock%2Fmain%2FVERSION&search=%5B0-9.%5D%2B&label=Server&prefix=v&color=blue)
 ![Android](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Ffrostock%2Fmain%2Fandroid%2FCHANGELOG.md&search=%23%23%20%5C%5B%28%5B0-9.%5D%2B%29%5C%5D&replace=%241&label=Android&prefix=v&color=blue)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
@@ -19,6 +21,23 @@ Selbst gehostete Gefrierschrank-Verwaltung für Haushalte: zeigt, was wo liegt, 
 ![Bestand in der Weboberfläche](docs/screenshots/bestand-weboberflaeche.png)
 
 *Alle Daten sind erfunden. Die Android-Ansicht ist aus dem Quellcode nachgebaut und kein Gerätefoto.*
+
+## Welche App passt?
+
+| | Frostock Solo | Frostock mit Server |
+|---|---|---|
+| Voraussetzung | Nur das Handy (ab Android 16) | Server mit Docker und HTTPS-Proxy, dazu Handy ab Android 16 oder Browser |
+| Bestand | Nur auf dem Gerät | Auf dem Server, alle Geräte sehen denselben |
+| Mehrere Personen oder Geräte | nein | ja |
+| Ohne Verbindung nutzbar | ja, immer | nein, der Server muss erreichbar sein |
+| Gefrierschränke, Fächer, Kategorien, Mengen, Umbuchen, Verlauf, Suche, Warnungen | ja | ja |
+| Weboberfläche am iPad | nein | ja |
+| Export und Import als JSON | nein | ja, in der Weboberfläche |
+| Anbindung an die Einkaufsliste | nein | ja |
+| Kopplung und Geräteverwaltung | nicht nötig | ja |
+| Neues Handy | Über die Sicherung von Android | Neu koppeln, der Bestand liegt auf dem Server |
+
+Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht voneinander. **Alles Weitere auf dieser Seite beschreibt Frostock mit Server**, die andere hat eine [eigene Seite](docs/solo.md).
 
 ## Funktionen
 
@@ -53,7 +72,7 @@ docker logs frostock   # zeigt den Kopplungscode
 Danach:
 
 1. Weboberfläche unter `http://localhost:8080` bzw. über die HTTPS-Adresse öffnen und mit dem Code koppeln.
-2. Für Android die APK unter [Releases](https://github.com/ckbaxter/frostock/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
+2. Für Android die APK unter [Releases](https://github.com/ckbaxter/frostock/releases) laden (neuestes Release „Frostock für Android“), installieren, HTTPS-Adresse und Code eingeben.
 
 Der Code gilt 5 Minuten. Einen neuen für weitere Geräte zeigt jedes gekoppelte Gerät unter „Einstellungen“ → „Weiteres Gerät koppeln“, oder:
 

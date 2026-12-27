@@ -1,4 +1,5 @@
 """Standardkategorien: beim ersten Start angelegt, danach nie wieder automatisch."""
+import json
 from pathlib import Path
 
 from frostock.db import DEFAULT_CATEGORIES, Database
@@ -27,3 +28,11 @@ def test_geloeschte_standardkategorie_kommt_nach_neustart_nicht_zurueck(tmp_path
     assert "Desserts" not in _names(again)
     count = again.conn.execute("SELECT COUNT(*) FROM category").fetchone()[0]
     assert count == sum(1 + len(subs) for _, _, subs in DEFAULT_CATEGORIES) - 1
+
+
+def test_frostock_solo_hat_dieselben_standardkategorien() -> None:
+    """Die App ohne Server bringt die Kategorien in einer eigenen Datei mit."""
+    path = Path(__file__).resolve().parents[1] / "android/app/src/solo/assets/default_categories.json"
+    solo = [(c["name"], c["color"], [(s["name"], s["color"]) for s in c["children"]])
+            for c in json.loads(path.read_text(encoding="utf-8"))]
+    assert solo == DEFAULT_CATEGORIES

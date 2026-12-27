@@ -1,5 +1,6 @@
 package de.ckbaxter.frostock.data
 
+import de.ckbaxter.frostock.Variant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,6 +38,7 @@ class Shopping(private val api: Api, private val prefs: Prefs, private val scope
 
     /** Kurz warten, damit mehrmaliges Entnehmen hintereinander nur eine Frage auslöst. */
     fun taken(article: String, waitMillis: Long = 1_200) {
+        if (Variant.SOLO) return // Die Anbindung läuft über den Server
         waiting += article
         timer?.cancel()
         timer = scope.launch {

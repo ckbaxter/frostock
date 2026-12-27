@@ -1,0 +1,10 @@
+[
+  {"name": "Vorspeisen", "color": "#2196F3", "children": []},
+  {"name": "Gemüse", "color": "#3D8B40", "children": [{"name": "Kräuter", "color": "#1B5E20"}]},
+  {"name": "Fleisch", "color": "#B91C1C", "children": [{"name": "Schweinefleisch", "color": "#F7B98B"}, {"name": "Rindfleisch", "color": "#F9A95A"}, {"name": "Geflügel", "color": "#FF9F30"}, {"name": "Anderes Fleisch", "color": "#FF8000"}, {"name": "Grillfleisch", "color": "#FF00FF"}]},
+  {"name": "Fische", "color": "#F0A0A0", "children": []},
+  {"name": "Beilagen", "color": "#8B4513", "children": []},
+  {"name": "Einzelne Gerichte", "color": "#800080", "children": []},
+  {"name": "Desserts", "color": "#008080", "children": []},
+  {"name": "Vielfältig", "color": "#888888", "children": []}
+]

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.ckbaxter.frostock.Variant
 import de.ckbaxter.frostock.data.Compartment
 import de.ckbaxter.frostock.data.Freezer
 import de.ckbaxter.frostock.data.State
@@ -71,6 +72,7 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
     /** null = wird noch abgefragt. */
     var serverVersion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
+        if (Variant.SOLO) return@LaunchedEffect
         serverVersion = try {
             c.store.serverVersion().ifBlank { "unbekannt" }
         } catch (e: Exception) {
@@ -195,25 +197,27 @@ fun MehrScreen(state: State, notify: (String) -> Unit, onLogout: () -> Unit) {
             ) { Text("Anlegen") }
         }
 
-        SectionTitle("Dieses Gerät")
-        Panel {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text("Verbunden mit")
-                Text(
-                    c.prefs.serverUrl.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        if (!Variant.SOLO) {
+            SectionTitle("Dieses Gerät")
+            Panel {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text("Verbunden mit")
+                    Text(
+                        c.prefs.serverUrl.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
+            Button(onClick = { act { pairingCode = c.store.newPairingCode() } }) { Text("Weiteres Gerät koppeln") }
+            OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
         }
-        Button(onClick = { act { pairingCode = c.store.newPairingCode() } }) { Text("Weiteres Gerät koppeln") }
-        OutlinedButton(onClick = { confirmLogout = true }) { Text("Abmelden") }
 
         SectionTitle("Version")
         Panel {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 VersionRow("App", appVersion)
-                VersionRow("Server", serverVersion ?: "wird abgefragt …")
+                if (!Variant.SOLO) VersionRow("Server", serverVersion ?: "wird abgefragt …")
             }
         }
 
