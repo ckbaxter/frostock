@@ -251,6 +251,12 @@ def main():
     call("PATCH", f"/articles/{article['id']}", {"version": article["version"], "opened": True})
     see("1 offen")
     shot("02-bestand")
+    tap("Suchen", exact=True)
+    fill(0, "lasagne")
+    see("OFFEN")
+    shot("02-suche")
+    tap("Suche schließen", exact=True)
+    gone("OFFEN")
 
     print("Kopplungscode für ein weiteres Gerät")
     tap("Einstellungen", exact=True)

@@ -224,6 +224,29 @@ def test_angebrochen_markieren(open_page):
     expect(switch).to_be_disabled()
 
 
+def test_suche_hebt_offene_und_aelteste_hervor(open_page):
+    page = open_page()
+    freezer = api(page, "POST", "/freezers", {"name": "Küche"})
+    ids = {}
+    for number, day in ((1, "2026-09-27"), (2, "2026-11-14"), (3, "2026-12-20")):
+        compartment = api(page, "POST", "/compartments", {"freezerId": freezer["id"], "number": number})
+        ids[number] = api(page, "POST", "/articles", {"name": "Erbsen", "packs": 2, "compartmentId": compartment["id"],
+                                                      "categoryIds": [], "frozenOn": day})["id"]
+    api(page, "PATCH", f"/articles/{ids[2]}", {"version": 1, "opened": True})
+    tag = lambda n: page.locator(f".pill[data-article='{ids[n]}'] .mark-tag")
+    expect(page.locator(".pill .open")).to_have_count(1)
+    expect(page.locator(".mark-tag")).to_have_count(0)  # nur bei der Suche
+
+    page.get_by_label("Artikel suchen").fill("erbs")
+    expect(tag(1)).to_have_text("Älteste")
+    expect(tag(2)).to_have_text("Offen")
+    expect(tag(3)).to_have_count(0)
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-suche.png")
+    api(page, "PATCH", f"/articles/{ids[1]}", {"version": 1, "opened": True})
+    expect(tag(1)).to_have_text("Offen · Älteste")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-suche2.png")
+
+
 def test_falscher_code(open_page, browser, server):
     context = browser.new_context(**IPAD)
     page = context.new_page()

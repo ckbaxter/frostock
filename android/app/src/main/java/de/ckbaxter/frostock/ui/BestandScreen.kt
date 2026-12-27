@@ -378,7 +378,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                                 // Die markierte Pille ist durch die Eckmarke höher, unten ausgerichtet bleibt die Zeile ruhig.
-                                itemVerticalAlignment = if (g.articles.any { it.id in oldestIds }) Alignment.Bottom else Alignment.Top,
+                                itemVerticalAlignment = if (g.articles.any { it.id in oldestIds || (searching && it.opened == true) }) Alignment.Bottom else Alignment.Top,
                             ) {
                                 g.articles.forEach { a ->
                                     ArticlePill(
@@ -387,6 +387,7 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                                         onClick = { selected = a },
                                         place = if (all && byCategory) placeOf(a) else null,
                                         oldest = a.id in oldestIds,
+                                        highlightOpen = searching,
                                         ageLine = if (searching) copyAgeLine(a.frozenOn, today).ifEmpty { null } else null,
                                     )
                                 }

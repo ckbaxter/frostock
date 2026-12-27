@@ -609,12 +609,15 @@ function pill(a, withPlace = false) {
   const opened = a.opened && !empty ? `<span class="open">${OPEN_ICON}${a.packs > 1 ? "1 offen" : "offen"}</span>` : "";
   const searching = Boolean(ui.q.trim());
   const oldest = oldestIds.has(a.id);
+  // Bei der Suche hervorheben, was zuerst verbraucht werden soll: Angebrochenes (blau) und das älteste Exemplar
+  const openHit = searching && Boolean(opened);
+  const mark = [openHit ? "Offen" : "", oldest ? "Älteste" : ""].filter(Boolean).join(" · ");
   const age = searching ? copyAgeLine(a.frozenOn) : "";
-  const cls = ["pill", empty ? "empty" : "", a.status === "expired" ? "expired" : "", oldest ? "oldest" : ""].join(" ").trim();
+  const cls = ["pill", empty ? "empty" : "", a.status === "expired" ? "expired" : "", mark ? "marked" : "", openHit ? "open-hit" : "", oldest ? "oldest" : ""].join(" ").trim();
   const color = safeColor(a.color);
   const text = /^#[0-9a-f]{6}$/i.test(a.textColor || "") ? a.textColor : "#FFFFFF";
   return `<button class="${cls}" style="--c:${color};--t:${empty ? "#64748B" : text}" data-article="${a.id}">
-    <span class="nm">${esc(a.name)}${count}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${age ? `<span class="meta age">${esc(age)}</span>` : ""}${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="tags"><span class="st">${st}</span>${opened}</span>${oldest ? `<span class="old-tag">Älteste</span>` : ""}</button>`;
+    <span class="nm">${esc(a.name)}${count}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${age ? `<span class="meta age">${esc(age)}</span>` : ""}${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="tags"><span class="st">${st}</span>${opened}</span>${mark ? `<span class="mark-tag">${mark}</span>` : ""}</button>`;
 }
 
 function viewKategorien() {

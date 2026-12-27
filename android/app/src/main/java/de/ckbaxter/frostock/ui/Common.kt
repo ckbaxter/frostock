@@ -47,6 +47,7 @@ import de.ckbaxter.frostock.domain.Status
 import de.ckbaxter.frostock.domain.detailLine
 import de.ckbaxter.frostock.domain.openLabel
 import de.ckbaxter.frostock.domain.packCount
+import de.ckbaxter.frostock.domain.searchMark
 import de.ckbaxter.frostock.domain.textColorFor
 
 /** Zugriff auf Container (Api, Store, Einstellungen) aus jeder Composable. */
@@ -79,7 +80,8 @@ fun Throwable.userMessage(): String = when (this) {
 
 /**
  * Artikel-Pille wie im Bestand: Hintergrund nach Kategorie, Status als Kennzeichen.
- * Bei der Suche: [ageLine] zeigt das Alter, [oldest] markiert das älteste Exemplar eines Artikels in mehreren Fächern.
+ * Bei der Suche: [ageLine] zeigt das Alter, [oldest] markiert das älteste Exemplar eines Artikels in mehreren Fächern,
+ * [highlightOpen] hebt angebrochene Artikel blau hervor.
  */
 @Composable
 fun ArticlePill(
@@ -88,6 +90,7 @@ fun ArticlePill(
     onClick: () -> Unit,
     place: String? = null,
     oldest: Boolean = false,
+    highlightOpen: Boolean = false,
     ageLine: String? = null,
 ) {
     val bg = colorOf(article.color)
@@ -95,10 +98,13 @@ fun ArticlePill(
     val pad = if (dense) PaddingValues(horizontal = 8.dp, vertical = 4.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     val shape = RoundedCornerShape(10.dp)
     // Ring mit Abstand um die Pille; oben und rechts Platz, damit die Eckmarke übersteht und den Namen nicht verdeckt.
-    val ring = if (oldest) {
+    val openHit = highlightOpen && openLabel(article.packs, article.opened) != null
+    val mark = searchMark(openHit, oldest)
+    val markColor = if (openHit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val ring = if (mark != null) {
         Modifier
             .padding(top = 8.dp, end = 6.dp)
-            .border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(14.dp))
+            .border(2.dp, markColor, RoundedCornerShape(14.dp))
             .padding(4.dp)
     } else {
         Modifier
@@ -126,17 +132,17 @@ fun ArticlePill(
             ageLine?.let { Text(it, color = fg, fontWeight = FontWeight.Bold, fontSize = if (dense) 11.sp else 12.sp) }
             place?.let { Text(it, color = fg, fontSize = if (dense) 11.sp else 12.sp) }
         }
-        if (oldest) {
+        if (mark != null) {
             Text(
-                "ÄLTESTE",
-                color = MaterialTheme.colorScheme.onSurface,
+                mark,
+                color = markColor,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(6.dp))
+                    .border(1.dp, markColor, RoundedCornerShape(6.dp))
                     .padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }

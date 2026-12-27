@@ -191,6 +191,14 @@ class LogicTest {
     }
 
     @Test
+    fun etikettBeiDerSuche() {
+        assertEquals(null, searchMark(opened = false, oldest = false))
+        assertEquals("OFFEN", searchMark(opened = true, oldest = false))
+        assertEquals("ÄLTESTE", searchMark(opened = false, oldest = true))
+        assertEquals("OFFEN · ÄLTESTE", searchMark(opened = true, oldest = true))
+    }
+
+    @Test
     fun kennzeichenFuerAngebrochene() {
         assertEquals("offen", openLabel(1, true))
         assertEquals("1 offen", openLabel(3, true))

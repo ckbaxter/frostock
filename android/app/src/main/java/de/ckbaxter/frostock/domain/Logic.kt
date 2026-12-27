@@ -169,3 +169,7 @@ fun openHint(packs: Int, opened: Boolean): String = when {
     packs > 1 -> "1 von $packs Packungen ist offen"
     else -> "Die Packung ist offen"
 }
+
+/** Etikett über einem Treffer der Suche: Angebrochenes und das älteste Exemplar sollen zuerst verbraucht werden. */
+fun searchMark(opened: Boolean, oldest: Boolean): String? =
+    listOfNotNull("OFFEN".takeIf { opened }, "ÄLTESTE".takeIf { oldest }).joinToString(" · ").ifEmpty { null }
