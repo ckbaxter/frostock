@@ -167,6 +167,23 @@ def test_einlagern_und_live_anzeige(open_page):
     expect(other.locator("#dyn")).to_contain_text("Lasagne")
 
 
+def test_anzahl_nur_ab_zwei(open_page):
+    page = open_page()
+    freezer = api(page, "POST", "/freezers", {"name": "Küche"})
+    compartment = api(page, "POST", "/compartments", {"freezerId": freezer["id"], "number": 1})
+    for name, packs in (("Brokkoli", 1), ("Erbsen", 3), ("Spinat", 0)):
+        api(page, "POST", "/articles", {"name": name, "packs": packs, "grams": 450, "compartmentId": compartment["id"],
+                                        "categoryIds": [], "frozenOn": "2026-12-01"})
+    pill = lambda name: page.locator(".pill", has_text=name)
+    expect(pill("Erbsen").locator(".qty")).to_have_text("3×")
+    expect(pill("Brokkoli")).to_be_visible()
+    expect(pill("Brokkoli").locator(".qty")).to_have_count(0)
+    expect(pill("Spinat")).to_contain_text("leer")
+    expect(pill("Spinat").locator(".qty")).to_have_count(0)
+    expect(page.locator(".pills")).not_to_contain_text("Pkg")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"])
+
+
 def test_falscher_code(open_page, browser, server):
     context = browser.new_context(**IPAD)
     page = context.new_page()

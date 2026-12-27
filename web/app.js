@@ -596,7 +596,9 @@ function placeOf(a) {
 function pill(a, withPlace = false) {
   const empty = a.packs === 0;
   const st = empty ? "leer" : a.status === "expired" ? "abgel." : a.status === "soon" ? `${a.daysLeft} T` : "OK";
-  const meta = [`${a.packs} Pkg`, a.grams ? `${a.grams} g` : null, a.portions ? `${a.portions} Port.` : null]
+  // Anzahl nur ab 2 Packungen, dafür gut sichtbar neben dem Namen. Leere Artikel erkennt man am Status „leer“.
+  const count = a.packs > 1 ? ` <span class="qty" title="${a.packs} Packungen">${a.packs}×</span>` : "";
+  const meta = [a.grams ? `${a.grams} g` : null, a.portions ? `${a.portions} Port.` : null]
     .filter(Boolean).join(" · ");
   const searching = Boolean(ui.q.trim());
   const oldest = oldestIds.has(a.id);
@@ -605,7 +607,7 @@ function pill(a, withPlace = false) {
   const color = safeColor(a.color);
   const text = /^#[0-9a-f]{6}$/i.test(a.textColor || "") ? a.textColor : "#FFFFFF";
   return `<button class="${cls}" style="--c:${color};--t:${empty ? "#64748B" : text}" data-article="${a.id}">
-    <span class="nm">${esc(a.name)}</span><span class="meta">${esc(meta)}</span>${age ? `<span class="meta age">${esc(age)}</span>` : ""}${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="st">${st}</span>${oldest ? `<span class="old-tag">Älteste</span>` : ""}</button>`;
+    <span class="nm">${esc(a.name)}${count}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${age ? `<span class="meta age">${esc(age)}</span>` : ""}${withPlace ? `<span class="meta">${esc(placeOf(a))}</span>` : ""}<span class="st">${st}</span>${oldest ? `<span class="old-tag">Älteste</span>` : ""}</button>`;
 }
 
 function viewKategorien() {
