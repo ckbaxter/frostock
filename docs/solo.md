@@ -17,8 +17,6 @@ Du brauchst ein Handy mit Android 16 oder neuer. Alle Schritte gehen direkt am H
 3. Die heruntergeladene Datei öffnen. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf: In den Einstellungen erlauben, zurückgehen und „Installieren“ antippen.
 4. „Frostock Solo“ öffnen.
 
-Wer die Datei vorher prüfen möchte: Die Prüfsumme (SHA-256) steht im selben Release in `frostock-solo-X.Y.Z.apk.sha256`.
-
 ## Loslegen
 
 1. Dem ersten Gefrierschrank einen Namen geben, die Anzahl der Fächer eintragen und „Gefrierschrank anlegen“ antippen.
@@ -45,7 +43,6 @@ Die App sucht einmal am Tag auf GitHub nach einer neuen Version und meldet sich 
 - **Wo sie liegen:** nur auf deinem Handy. Es gibt kein Konto und keine Auswertung.
 - **Wann die App ins Internet geht:** nur für die Update-Suche bei GitHub (abschaltbar).
 - **Sicherung und neues Handy:** Ist die Sicherung von Android eingeschaltet, ist der Bestand darin enthalten und kommt beim Einrichten auf ein neues Handy mit. Je nach Einstellung liegt er dann auch in deinem Google-Konto. Ohne diese Sicherung ist er weg, wenn das Handy verloren geht oder du die App deinstallierst.
-- **Kein Export und Import:** Eine eigene Sicherungsdatei gibt es nicht.
 
 ## Später doch ein Server?
 
