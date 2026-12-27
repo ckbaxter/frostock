@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-27
+
 - Beide Apps laufen jetzt schon ab Android 12 (bisher Android 16).
 
 ## [1.10.0] - 2026-12-27
