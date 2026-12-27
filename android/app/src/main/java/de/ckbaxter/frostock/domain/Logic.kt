@@ -147,3 +147,10 @@ fun copyAgeLine(frozenOn: String, today: LocalDate): String {
     if (days == 0) return "seit heute"
     return "seit ${frozen.format(GERMAN_DAY_MONTH)} · $days ${if (days == 1) "Tag" else "Tage"}"
 }
+
+/** Anzahl der Packungen für die Pille im Bestand, z. B. „3×“. Erst ab 2, bei einer Packung steht keine Zahl. */
+fun packCount(packs: Int): String? = if (packs > 1) "$packs×" else null
+
+/** Rest der zweiten Zeile, z. B. „450 g · 3 Port.“. Ohne Packungen beginnt sie mit „leer“. */
+fun detailLine(packs: Int, grams: Int?, portions: Int?): String =
+    listOfNotNull(if (packs == 0) "leer" else null, grams?.let { "$it g" }, portions?.let { "$it Port." }).joinToString(" · ")
