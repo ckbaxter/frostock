@@ -6,7 +6,7 @@ Du möchtest den Bestand mit mehreren Personen oder Geräten teilen? Dafür gibt
 
 | Erster Start | Bestand | Artikel |
 |---|---|---|
-| <img src="screenshots/solo-start.png" alt="Erster Start von Frostock Solo: Gefrierschrank anlegen" width="250"> | <img src="screenshots/solo-bestand.png" alt="Bestand in Frostock Solo, nach Fächern" width="250"> | <img src="screenshots/solo-artikel.png" alt="Artikel mit Mengen und Haltbarkeit" width="250"> |
+| <img src="screenshots/solo-start.png" alt="Erster Start von Frostock Solo: Gefrierschrank anlegen" width="250"> | <img src="screenshots/bestand-android.png" alt="Bestand mit zwei Gefrierschränken, nach Fächern" width="250"> | <img src="screenshots/solo-artikel.png" alt="Artikel mit Mengen und Haltbarkeit" width="250"> |
 
 ## Installieren
 
