@@ -26,7 +26,7 @@ Selbst gehostete Gefrierschrank-Verwaltung für Haushalte: zeigt, was wo liegt, 
 
 | | Frostock Solo | Frostock mit Server |
 |---|---|---|
-| Voraussetzung | Nur das Handy (ab Android 16) | Server mit Docker und HTTPS-Proxy, dazu Handy ab Android 16 oder Browser |
+| Voraussetzung | Nur das Handy (ab Android 12) | Server mit Docker und HTTPS-Proxy, dazu Handy ab Android 12 oder Browser |
 | Bestand | Nur auf dem Gerät | Auf dem Server, alle Geräte sehen denselben |
 | Mehrere Personen oder Geräte | nein | ja |
 | Ohne Verbindung nutzbar | ja, immer | nein, der Server muss erreichbar sein |
@@ -55,7 +55,7 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 Voraussetzungen:
 
 - Server: Docker mit Compose, `git`, `make`
-- App: Android ab Version 16
+- App: Android ab Version 12
 - Für Android-App und iPad: Reverse-Proxy mit HTTPS
 
 Server auf dem Docker-Host starten:
