@@ -175,4 +175,18 @@ class LogicTest {
         assertEquals("", stepAmount("", -1, optional = true))
         assertEquals("3", stepAmount("4", -1, optional = true))
     }
+
+    @Test
+    fun anzahlErstAbZweiPackungen() {
+        assertEquals(null, packCount(0))
+        assertEquals(null, packCount(1))
+        assertEquals("2×", packCount(2))
+    }
+
+    @Test
+    fun zweiteZeileDerPille() {
+        assertEquals("", detailLine(1, null, null))
+        assertEquals("450 g · 3 Port.", detailLine(3, 450, 3))
+        assertEquals("leer · 450 g", detailLine(0, 450, null))
+    }
 }

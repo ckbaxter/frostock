@@ -40,6 +40,8 @@ import de.ckbaxter.frostock.Variant
 import de.ckbaxter.frostock.data.ApiException
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.domain.Status
+import de.ckbaxter.frostock.domain.detailLine
+import de.ckbaxter.frostock.domain.packCount
 import de.ckbaxter.frostock.domain.textColorFor
 
 /** Zugriff auf Container (Api, Store, Einstellungen) aus jeder Composable. */
@@ -105,7 +107,13 @@ fun ArticlePill(
         ) {
             Text(article.name, color = fg, fontWeight = FontWeight.SemiBold, fontSize = if (dense) 14.sp else 15.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(quantityLine(article), color = fg, fontSize = if (dense) 11.sp else 13.sp)
+                val count = packCount(article.packs)
+                val details = detailLine(article.packs, article.grams, article.portions)
+                count?.let { CountTag(it, dense) }
+                // Gibt es sonst nichts zu zeigen, hält der leere Text die Zeile frei: Alle Pillen bleiben gleich hoch.
+                if (details.isNotEmpty() || (count == null && !hasStatusTag(article))) {
+                    Text(details, color = fg, fontSize = if (dense) 11.sp else 13.sp)
+                }
                 StatusTag(article, fg)
             }
             ageLine?.let { Text(it, color = fg, fontWeight = FontWeight.Bold, fontSize = if (dense) 11.sp else 12.sp) }
@@ -128,13 +136,21 @@ fun ArticlePill(
     }
 }
 
-fun quantityLine(a: Article): String {
-    val parts = mutableListOf<String>()
-    parts += if (a.packs == 1) "1 Pkg" else "${a.packs} Pkg"
-    a.grams?.let { parts += "$it g" }
-    a.portions?.let { parts += "$it Port." }
-    return parts.joinToString(" · ")
+/** Anzahl der Packungen als Kennzeichen, z. B. „3×“. */
+@Composable
+private fun CountTag(label: String, dense: Boolean) {
+    Text(
+        label,
+        color = Color(0xFF0F172A),
+        fontSize = if (dense) 12.sp else 13.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
 }
+
+private fun hasStatusTag(a: Article) = a.status == "expired" || a.status == "soon"
 
 @Composable
 fun StatusTag(a: Article, fg: Color) {

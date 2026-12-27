@@ -9,7 +9,7 @@ import sys
 import time
 
 import android_e2e as e2e
-from android_e2e import adb, fill, find, scroll_to, see, shot, tap, wait
+from android_e2e import adb, fill, find, gone, scroll_to, see, shot, tap, wait
 
 SERVER_APP = e2e.APP
 APP = e2e.APP = f"{SERVER_APP}.solo"
@@ -66,7 +66,7 @@ def main():
     fill(0, "Lasagne")
     tap("+1", exact=True)
     tap("In Fach einlagern", exact=True)
-    see("2 Pkg")
+    see("2×")
     without_server_words("Bestand")
     shot("solo-02-bestand")
 
@@ -87,7 +87,9 @@ def main():
     print("Neustart behält alles")
     stop()
     launch()
-    see("1 Pkg")
+    see("Lasagne")
+    gone("2×")  # bei einer Packung steht keine Zahl
+    wait("Eine Packung ist gespeichert", lambda: saved('"packs":1'))
     tap("Lasagne")
     see("Garage · Fach 2")
     scroll_to("Umgebucht")
@@ -96,7 +98,8 @@ def main():
     stop()
     adb("shell", f"echo kaputt > {DATA}")
     launch()
-    see("1 Pkg")
+    see("Lasagne")
+    gone("2×")
     tap("Lasagne")
     see("Garage · Fach 1")
     scroll_to("−1", exact=True)
@@ -106,7 +109,7 @@ def main():
     print("Einstellungen ohne Server")
     stop()
     launch()
-    see("0 Pkg")
+    see("leer")
     tap("Einstellungen", exact=True)
     see("Design")
     shot("solo-04-einstellungen")
