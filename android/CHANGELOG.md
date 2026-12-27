@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-27
+
 - Neu: „Frostock Solo“, eine eigene App, die ganz ohne Server auf einem einzelnen Handy läuft. Für die App mit Server ändert sich nichts.
 
 ## [1.9.2] - 2026-12-26
