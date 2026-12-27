@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         applicationId = "de.ckbaxter.frostock"
-        minSdk = 36
+        minSdk = 31
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
@@ -67,6 +67,11 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+    }
+
+    // Bricht jeden Release-Build ab, wenn Code eine Funktion nutzt, die es auf der Mindestversion (minSdk) nicht gibt.
+    lint {
+        fatal += "NewApi"
     }
 
     buildFeatures {

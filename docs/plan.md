@@ -33,7 +33,7 @@ Ein Repository (Monorepo) mit allen Teilen:
 ```
 app/        Server: API, Datenhaltung, Geräte-Token, Export/Import (Python)
 web/        Weboberfläche als PWA für das iPad und andere Browser
-android/    Android-App (Kotlin, Jetpack Compose, Material 3, mindestens Android 16)
+android/    Android-App (Kotlin, Jetpack Compose, Material 3, mindestens Android 12)
 docs/       Plan, API-Beschreibung, Release-Ablauf
 assets/     Icon (SVG-Quelle, PNG-Exporte)
 Dockerfile  Container für den Server (liefert auch die Weboberfläche aus)

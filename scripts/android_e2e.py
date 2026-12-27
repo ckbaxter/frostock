@@ -46,21 +46,25 @@ def make_certificates():
             "-extfile", "server.ext", "-out", "server.pem")
 
 
-# Seit Android 14 liegen die Zertifikate des Systems schreibgeschützt in einem Modul. Eine Kopie mit unserem Zertifikat
-# wird deshalb darübergelegt, auch in der Umgebung von Zygote, aus der jede App startet.
+# Eine Kopie der System-Zertifikate mit unserem dazu wird über den schreibgeschützten Ordner gelegt. Seit Android 14
+# liegen die Zertifikate in einem Modul, dann auch dort, in der Umgebung von Zygote, aus der jede App startet.
 TRUST = """set -e
 system=/system/etc/security/cacerts
 module=/apex/com.android.conscrypt/cacerts
+source=$system
+if [ -d $module ]; then source=$module; fi
 mkdir -p /data/local/tmp/cacerts
-cp $module/* /data/local/tmp/cacerts/
+cp $source/* /data/local/tmp/cacerts/
 mount -t tmpfs tmpfs $system
 cp /data/local/tmp/cacerts/* /data/local/tmp/{name} $system/
 chown root:root $system/*
 chmod 644 $system/*
 chcon u:object_r:system_file:s0 $system $system/*
-for pid in $(pidof zygote64) $(pidof zygote); do
-  nsenter --mount=/proc/$pid/ns/mnt -- /bin/mount --bind $system $module
-done
+if [ -d $module ]; then
+  for pid in $(pidof zygote64) $(pidof zygote); do
+    nsenter --mount=/proc/$pid/ns/mnt -- /bin/mount --bind $system $module
+  done
+fi
 """
 
 
