@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-27
+
 - Bestand: Die Anzahl der Packungen steht jetzt gut sichtbar als „3×“ vor Gramm und Portionen, aber nur ab 2 Stück. „1 Pkg“ entfällt, Artikel ohne Packungen zeigen „leer“.
 
 ## [1.11.0] - 2026-12-27
