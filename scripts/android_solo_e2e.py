@@ -66,7 +66,7 @@ def main():
     fill(0, "Lasagne")
     see("Vorschlag")  # Kategorie aus der Stichwortliste
     shot("solo-02-vorschlag")
-    scroll_to("Packungen")
+    scroll_to("+1", exact=True)  # die erste Zeile sind die Packungen
     tap("+1", exact=True)
     tap("In Fach einlagern", exact=True)
     see("2×")
