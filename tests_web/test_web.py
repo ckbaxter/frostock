@@ -7,6 +7,7 @@ Standard ist WebKit, die Technik hinter Safari. Mit WEB_BROWSER=chrome läuft er
 mit chromium in dem von Playwright.
 """
 
+import json
 import os
 import re
 import socket
@@ -165,6 +166,74 @@ def test_einlagern_und_live_anzeige(open_page):
     form.get_by_role("button", name="In Fach einlagern").click()
     expect(page.locator("#dyn")).to_contain_text("Lasagne")
     expect(other.locator("#dyn")).to_contain_text("Lasagne")
+
+
+def test_stichwoerter(open_page):
+    page = open_page()
+    cases = json.loads((ROOT / "tests/category_cases.json").read_text(encoding="utf-8"))
+    result = page.evaluate("""async (names) => {
+        await loadKeywords();
+        return Object.fromEntries(names.map((n) => [n, keywordCategory(n)]));
+    }""", list(cases))
+    assert result == cases
+
+
+def test_kategorie_beim_anlegen(open_page):
+    page = open_page()
+    freezer = api(page, "POST", "/freezers", {"name": "Küche"})
+    compartment = api(page, "POST", "/compartments", {"freezerId": freezer["id"], "number": 1})
+    expect(page.locator("#dyn")).to_contain_text("Fach 1")
+    category = {c["name"]: c["id"] for c in api(page, "GET", "/categories")}
+    form = page.locator("form[data-form='article']")
+    name, tag = form.get_by_label("Name"), form.locator("[data-suggested]")
+    chosen = form.locator("[data-cat-toggle][aria-pressed='true']")
+
+    def new(text):
+        page.locator("[data-add]:visible").first.click()
+        name.fill(text)
+
+    # Aus der Liste: ausgewählt, vorn und als Vorschlag markiert
+    new("Lachsfilet")
+    expect(chosen).to_have_text(["Fische"])
+    expect(tag).to_be_visible()
+    expect(form.locator("[data-cat-toggle]").first).to_have_text("Fische")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-vorschlag.png")
+    name.fill("Lachsfilet Hefe Dings")
+    expect(chosen).to_have_text(["Fische"])
+    name.fill("Blätterteig")
+    expect(chosen).to_have_count(0)
+    expect(tag).to_be_hidden()
+
+    # Selbst gewählt: bleibt, auch wenn sich der Name noch ändert
+    form.get_by_role("button", name="Beilagen").click()
+    name.fill("Lachs im Blätterteig")
+    expect(chosen).to_have_text(["Beilagen"])
+    expect(tag).to_be_hidden()
+    form.get_by_role("button", name="In Fach einlagern").click()
+    expect(page.locator(".pill", has_text="Lachs im Blätterteig")).to_be_visible()
+
+    # Bekannt: ohne Hinweis übernommen, Groß- und Kleinschreibung egal, auch nach dem Löschen und Neuladen
+    new("lachs im  BLÄTTERTEIG")
+    expect(chosen).to_have_text(["Beilagen"])
+    expect(tag).to_be_hidden()
+    form.get_by_role("button", name="Abbrechen").click()
+    article = api(page, "GET", "/articles")[0]
+    api(page, "DELETE", f"/articles/{article['id']}?version={article['version']}")
+    expect(page.locator(".pill")).to_have_count(0)
+    page.reload()
+    expect(page.locator("#dyn")).to_contain_text("Fach 1")
+    new("Lachs im Blätterteig")
+    expect(chosen).to_have_text(["Beilagen"])
+    form.get_by_role("button", name="Abbrechen").click()
+
+    # Beim Bearbeiten bleibt die Auswahl, wie sie ist
+    api(page, "POST", "/articles", {"name": "Reste", "packs": 1, "compartmentId": compartment["id"],
+                                    "categoryIds": [category["Desserts"]], "frozenOn": "2026-12-01"})
+    page.locator(".pill", has_text="Reste").click()
+    page.locator("#dlg").get_by_role("button", name="Bearbeiten").click()
+    name.fill("Lachs")
+    expect(chosen).to_have_text(["Desserts"])
+    expect(tag).to_be_hidden()
 
 
 def test_anzahl_nur_ab_zwei(open_page):

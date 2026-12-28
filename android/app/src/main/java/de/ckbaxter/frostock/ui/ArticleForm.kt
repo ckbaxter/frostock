@@ -38,6 +38,7 @@ import de.ckbaxter.frostock.data.ApiException
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.data.ArticleDraft
 import de.ckbaxter.frostock.data.State
+import de.ckbaxter.frostock.domain.CategoryPreset
 import de.ckbaxter.frostock.domain.MAX_AMOUNT
 import de.ckbaxter.frostock.domain.defaultBestBefore
 import de.ckbaxter.frostock.domain.stepAmount
@@ -75,6 +76,9 @@ fun ArticleForm(
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var compartmentId by remember { mutableStateOf(initial?.compartmentId ?: defaultCompartmentId) }
     var categoryIds by remember { mutableStateOf(initial?.categoryIds ?: emptyList()) }
+    // Vorauswahl passend zum Namen, nur beim Anlegen und nur, bis der Nutzer selbst eine Kategorie antippt
+    var preset by remember { mutableStateOf(CategoryPreset()) }
+    var ownCategories by remember { mutableStateOf(initial != null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     // Stand, auf dem die Änderung aufsetzt. Nach einem Versionskonflikt der neu geladene, sonst schlüge jeder weitere Versuch fehl.
@@ -152,11 +156,26 @@ fun ArticleForm(
                 ) {
                     OutlinedTextField(
                         value = name,
-                        onValueChange = { name = it.take(80) },
+                        onValueChange = {
+                            name = it.take(80)
+                            if (!ownCategories) {
+                                preset = c.categorySuggestion.presetFor(name, state.categories, state.articles, state.removed)
+                                categoryIds = preset.ids
+                            }
+                        },
                         label = { Text("Name") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    CategoryChips(
+                        categories = state.categories,
+                        selected = categoryIds,
+                        first = preset.ids,
+                        suggested = preset.suggested && !ownCategories,
+                    ) {
+                        categoryIds = it
+                        ownCategories = true
+                    }
                     AmountStepper(label = "Packungen", unit = "Packung", text = packs, optional = false) { packs = it }
                     AmountStepper(label = "Portionen", unit = "Portion", text = portions, optional = true) { portions = it }
                     OutlinedTextField(
@@ -199,8 +218,6 @@ fun ArticleForm(
                             )
                         }
                     }
-
-                    CategoryChips(state.categories, categoryIds) { categoryIds = it }
                 }
             }
         },

@@ -6,6 +6,7 @@ import de.ckbaxter.frostock.data.Shopping
 import de.ckbaxter.frostock.data.Store
 import de.ckbaxter.frostock.data.SyncEngine
 import de.ckbaxter.frostock.data.Updater
+import de.ckbaxter.frostock.domain.CategorySuggestion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +44,11 @@ class Container(app: Application) {
     val api = Variant.api(app, prefs, client, streamClient)
     val store = Store(api)
     val sync = SyncEngine(api, store)
+
+    /** Kategorie beim Anlegen. Die Stichwortliste ist dieselbe wie in der Web-App. */
+    val categorySuggestion by lazy {
+        CategorySuggestion(app.assets.open("category_keywords.json").bufferedReader().use { it.readText() })
+    }
 
     /** Update-Prüfung über die GitHub-Releases (unabhängig vom eigenen Server). */
     val updater = Updater(app, prefs, client)

@@ -262,6 +262,9 @@ h2.grp:first-child { margin-top: 4px; }
 
 @media (min-width: 700px) { .dlg { width: min(820px, calc(100vw - 48px)); } }
 .dlg .chips { flex-wrap: wrap; overflow-x: visible; }
+.cat-head { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 14px; color: var(--muted); }
+.suggested { padding: 2px 8px; border-radius: 6px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; }
+.suggested[hidden] { display: none; }
 .chip.cat { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, #fff); }
 .chip.cat[aria-pressed="true"] { background: var(--c); color: var(--t); border-color: var(--c); }
 

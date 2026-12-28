@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Neu: Beim Anlegen wählt Frostock die Kategorie passend zum Namen aus. Gab es den Artikel schon einmal (auch wenn er gelöscht ist), übernimmt es dessen Kategorien. Sonst hilft eine Stichwortliste, dann steht „Vorschlag“ daneben. Sobald du selbst eine Kategorie antippst, ändert Frostock nichts mehr.
+- Artikel anlegen und bearbeiten: Die Kategorien stehen jetzt platzsparend direkt unter dem Namen.
+
 ## [1.13.1] - 2026-12-28
 
 - Bestand: Die Filter brechen jetzt in die nächste Zeile um. So sind alle sichtbar, ohne seitlich zu scrollen.

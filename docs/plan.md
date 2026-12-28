@@ -16,7 +16,7 @@ Dieses Dokument ist der Plan für die Umsetzung. Die Mockups liegen als Claude-A
 - Detailansicht: Kategorien als farbige Pillen, Status mit Symbol und Farbe, Notiz falls vorhanden
 - Umbuchen zwischen Fächern und Geräten, mit Verlauf
 - Kategorien und Unterkategorien (zwei Ebenen), frei anlegbar, jede mit eigener Farbe
-- Warnungen "Bald fällig" und "Abgelaufen"
+- Kategorie beim Anlegen: Gleichnamige Artikel (auch gelöschte) geben ihre Kategorien weiter, sonst rät eine Stichwortliste und die Auswahl trägt das Etikett "Vorschlag". Eigene Auswahl wird nie überschrieben. Die Clients rechnen das selbst (`web/app.js`, `domain/CategorySuggestion.kt`), gemeinsame Testfälle stehen in `tests/category_cases.json`
 - Suche und Filter, auch nach Kategorie (Unterkategorien inklusive, mehrere gleichzeitig), dazu die Schnellfilter "Bald fällig", "Abgelaufen" und "Angebrochen"
 - Älteste zuerst verbrauchen: Liegt ein Artikel in mehreren Fächern, markiert die Suche das älteste Exemplar und zeigt bei jedem das Alter. Angebrochene Artikel hebt sie ebenfalls hervor
 - Einkaufsliste: Artikel, die entnommen oder gelöscht wurden, landen auf Wunsch auf einer Liste der App [Einkaufsliste](https://github.com/ckbaxter/einkaufsliste)
@@ -55,6 +55,8 @@ Eigene Android-App ohne Server, als zweite Build-Variante (`solo` neben `server`
 - `data/Api.kt` ist die Schnittstelle aus [`api.md`](api.md). In der Server-App antwortet der Server (`ServerApi`), in Solo das Handy selbst (`LocalApi`). Oberfläche und Abgleich sind gemeinsam, `Variant.SOLO` blendet aus, was es ohne Server nicht gibt.
 - `LocalRules` überträgt die Regeln aus `app/frostock/service.py` und `schemas.py` nach Kotlin. **Ändert sich eine Regel am Server, gehört sie auch dorthin**, die Tests stehen in `LocalApiTest` und folgen `tests/test_api.py`.
 - Die Standardkategorien stehen zusätzlich in `android/app/src/solo/assets/default_categories.json`. Ein Test vergleicht sie mit `db.py`.
+- Die Stichwortliste liegt doppelt vor (`web/category-keywords.json` und `android/app/src/main/assets/category_keywords.json`). Ein Test prüft, dass beide gleich sind.
+- Gelöschte Artikel mit Kategorie behält Solo auch nach einem Neustart, je Name den letzten und höchstens 500, damit ihre Kategorie bekannt bleibt.
 - `LocalStore` hält den Bestand in einer JSON-Datei und den Stand davor als Kopie. Eine unlesbare Datei führt zu einer Meldung und nie zu einem leeren Bestand. Der Verlauf ist auf 2.000 Einträge begrenzt.
 - Die Sicherung von Android ist nur in Solo erlaubt, dort gibt es kein Gerätetoken zu schützen.
 - Bewusst nicht dabei: Einkaufsliste, Export, Import, Wechsel zwischen den Apps.

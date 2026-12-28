@@ -25,6 +25,7 @@ const state = {
   compartments: new Map(),
   categories: new Map(),
   articles: new Map(),
+  removed: new Map(), // gelöschte Artikel, nur für die Kategorie beim Anlegen
   health: null,
 };
 const ui = {
@@ -273,7 +274,7 @@ function merge(map, items) {
 }
 
 function clearState() {
-  for (const key of ["freezers", "compartments", "categories", "articles"]) state[key].clear();
+  for (const key of ["freezers", "compartments", "categories", "articles", "removed"]) state[key].clear();
 }
 
 async function sync() {
@@ -292,6 +293,9 @@ async function sync() {
     merge(state.compartments, data.compartments);
     merge(state.categories, data.categories);
     merge(state.articles, data.articles);
+    for (const a of data.articles) {
+      if (a.deletedAt) state.removed.set(a.id, a); else state.removed.delete(a.id);
+    }
     state.settings = data.settings || state.settings;
     if (ui.freezerId !== ALL && (!ui.freezerId || !state.freezers.has(ui.freezerId))) {
       ui.freezerId = ALL;
@@ -755,6 +759,89 @@ function stepper(articleId, article, field) {
     </div>`;
 }
 
+/* ---------- Kategorie beim Anlegen ---------- */
+
+/* Dieselben Regeln wie in der Android-App (domain/CategorySuggestion.kt), dieselbe Liste und dieselben Testfälle
+   (tests/category_cases.json). */
+let keywords = [];
+let keywordsRequest = null;
+function loadKeywords() {
+  keywordsRequest ??= fetch("/category-keywords.json")
+    .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Stichwortliste fehlt"))))
+    .then((list) => { keywords = list; })
+    .catch(() => { keywordsRequest = null; }); // beim nächsten Formular noch einmal
+  return keywordsRequest;
+}
+
+const normName = (name) => name.normalize("NFC").toLowerCase().replaceAll("ß", "ss").trim().replace(/\s+/g, " ");
+
+/* Bester Treffer für ein einzelnes Wort: erst ganze Wörter und Wortenden (Hähnchencurry ist ein Curry), dann
+   Wortanfänge (Lachsfilet), zuletzt allgemeine Begriffe wie „Schnitzel“. Innerhalb davon das längste Stichwort. */
+function matchWord(word) {
+  const longest = (key, hit) => {
+    let best = null;
+    for (const entry of keywords) {
+      for (const k of entry[key]) if (hit(k) && k.length > (best?.length ?? 0)) best = { category: entry.category, length: k.length };
+    }
+    return best;
+  };
+  const strong = longest("words", (k) => word.endsWith(k)) ?? longest("words", (k) => k.length >= 4 && word.startsWith(k));
+  if (strong) return { category: strong.category, weak: false };
+  const weak = longest("weak", (k) => word.endsWith(k) || (k.length >= 4 && word.startsWith(k)));
+  return weak && { category: weak.category, weak: true };
+}
+
+/* Name der Kategorie laut Stichwortliste oder null. Was hinter „mit“ oder „in“ steht, zählt nur, wenn davor nichts passt. */
+function keywordCategory(name) {
+  const words = normName(name).split(/[^\p{L}]+/u).filter(Boolean);
+  const cut = words.findIndex((w, i) => i > 0 && (w === "mit" || w === "in"));
+  const parts = cut < 0 ? [words] : [words.slice(0, cut), words.slice(cut + 1)];
+  for (const part of parts) {
+    const hits = part.map(matchWord).filter((h) => h?.category);
+    const hit = hits.find((h) => h.category === "Einzelne Gerichte") ?? hits.find((h) => !h.weak) ?? hits[0];
+    if (hit) return hit.category;
+  }
+  return null;
+}
+
+/* Vorauswahl für einen neuen Artikel. suggested: aus der Stichwortliste geraten, nicht von einem gleichnamigen Artikel. */
+function presetCategories(name) {
+  const key = normName(name);
+  if (!key) return { ids: [], suggested: false };
+  const usable = (a) => a.categoryIds.filter((id) => state.categories.has(id));
+  const known = (map) => [...map.values()].filter((a) => normName(a.name) === key && usable(a).length)
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : b.seq - a.seq))[0];
+  const same = known(state.articles) ?? known(state.removed);
+  if (same) return { ids: usable(same), suggested: false };
+  const wanted = keywordCategory(name);
+  const cat = wanted && [...state.categories.values()].find((c) => normName(c.name) === normName(wanted));
+  return { ids: cat ? [cat.id] : [], suggested: Boolean(cat) };
+}
+
+/* Wählt beim Tippen des Namens die Kategorie aus, bis der Nutzer selbst eine antippt. */
+function followName(form) {
+  const box = form.querySelector("[data-cat-chips]");
+  const tag = form.querySelector("[data-suggested]");
+  const input = form.querySelector("[name=name]");
+  const chips = [...box.querySelectorAll("[data-cat-toggle]")];
+  let own = false;
+  const update = () => {
+    if (own) return;
+    const { ids, suggested } = presetCategories(input.value);
+    const chosen = (chip) => ids.includes(chip.dataset.catToggle);
+    chips.forEach((chip) => chip.setAttribute("aria-pressed", String(chosen(chip))));
+    box.append(...chips.filter(chosen), ...chips.filter((chip) => !chosen(chip)));
+    tag.hidden = !suggested;
+  };
+  input.addEventListener("input", update);
+  box.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-cat-toggle]")) return;
+    own = true;
+    tag.hidden = true;
+  });
+  loadKeywords().then(update);
+}
+
 /* Anlegen: Packungen und Portionen mit Stepper und direkt eingebbarer Zahl, Gramm von Hand. */
 function newArticleForm() {
   const today = todayIso();
@@ -781,13 +868,9 @@ function articleForm(article, presetCompartmentId = null) {
     <optgroup label="${esc(f.name)}">${compartmentsOf(f.id).map((c) => `
       <option value="${c.id}" ${c.id === (a.compartmentId || defaultComp) ? "selected" : ""}>Fach ${c.number}${c.label ? " · " + esc(c.label) : ""}</option>`).join("")}
     </optgroup>`).join("");
-  const catChips = mainCategories().map((m) => `
-    <div style="margin-bottom:6px"><span class="muted" style="font-size:13px">${esc(m.name)}</span>
-      <div class="chips" style="padding:4px 0">
-        ${[m, ...subCategories(m.id)].map((c) => `
-          <button type="button" class="chip cat" aria-pressed="${a.categoryIds.includes(c.id)}" data-cat-toggle="${c.id}"
-            style="--c:${safeColor(c.color)};--t:${textOn(c.color)};${c.parentId ? "" : "font-weight:600"}">${c.parentId ? "↳ " : ""}${esc(c.name)}</button>`).join("")}
-      </div></div>`).join("") || '<p class="muted">Noch keine Kategorien. Lege sie unter Kategorien an.</p>';
+  const catChips = mainCategories().flatMap((m) => [m, ...subCategories(m.id)]).map((c) => `
+    <button type="button" class="chip cat" aria-pressed="${a.categoryIds.includes(c.id)}" data-cat-toggle="${c.id}"
+      style="--c:${safeColor(c.color)};--t:${textOn(c.color)};${c.parentId ? "" : "font-weight:600"}">${esc(c.name)}</button>`).join("") || '<p class="muted">Noch keine Kategorien. Lege sie unter Kategorien an.</p>';
   const amounts = isNew ? newArticleForm() : `
     <div class="row" style="gap:12px;align-items:flex-start">
       <label class="field grow"><span>Packungen</span><input type="number" name="packs" min="0" max="9999" inputmode="numeric" value="${a.packs}" required></label>
@@ -797,6 +880,10 @@ function articleForm(article, presetCompartmentId = null) {
   return `
     <form data-form="article" data-id="${article ? article.id : ""}">
       <label class="field"><span>Name</span><input type="text" name="name" value="${esc(a.name)}" maxlength="80" required></label>
+      <div class="field">
+        <div class="cat-head"><span>Kategorien</span><span class="suggested" data-suggested hidden>Vorschlag</span></div>
+        <div class="chips" data-cat-chips>${catChips}</div>
+      </div>
       ${amounts}
       <div class="row" style="gap:12px;align-items:flex-start">
         <label class="field grow"><span>Eingefroren am</span><input type="date" name="frozenOn" value="${a.frozenOn}" required></label>
@@ -804,7 +891,6 @@ function articleForm(article, presetCompartmentId = null) {
           <div class="hint">Standard: 6 Monate ab Einfrieren, änderbar</div></label>
       </div>
       <label class="field"><span>Fach</span><select name="compartmentId" required>${compOptions}</select></label>
-      <div class="field"><span class="muted" style="font-size:14px">Kategorien</span>${catChips}</div>
       <label class="field"><span>Notiz</span><textarea name="note" rows="2" maxlength="500">${esc(a.note || "")}</textarea></label>
       <p class="err" data-error hidden></p>
       <div class="form-actions">
@@ -818,6 +904,7 @@ function openArticleForm(article = null, presetCompartmentId = null) {
   const dlg = openDialog(article ? "Artikel ändern" : "Artikel anlegen", articleForm(article, presetCompartmentId));
   const form = $("form[data-form='article']", dlg);
   if (!article) {
+    followName(form);
     form.addEventListener("click", (event) => {
       const button = event.target.closest("[data-newadj]");
       if (!button) return;
@@ -1356,6 +1443,7 @@ async function start() {
     state.health = await api("GET", "/health").catch(() => null);
     await sync();
     render();
+    loadKeywords();
     listenEvents();
     setInterval(scheduleSync, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSync(); });

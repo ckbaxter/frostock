@@ -1,6 +1,7 @@
 package de.ckbaxter.frostock.data
 
 import de.ckbaxter.frostock.domain.defaultBestBefore
+import de.ckbaxter.frostock.domain.normName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +27,7 @@ import java.util.UUID
 
 private const val MAX_COUNT = 9_999
 private const val MAX_GRAMS = 100_000
+private const val MAX_REMEMBERED = 500
 private val COLOR = Regex("#[0-9A-Fa-f]{6}")
 
 private fun wrong() = invalid("Eingabe ungültig.")
@@ -124,13 +126,22 @@ class LocalApi(
     private fun open(): Book {
         val saved = store.load()
             ?: return LocalRules(Book(newId(), 0), now, newId).apply { seedCategories(defaultCategories()) }.book
-        // Löschmarkierungen braucht nur die laufende Oberfläche, und die beginnt nach dem Start der App von vorn
+        // Löschmarkierungen braucht nur die laufende Oberfläche, und die beginnt nach dem Start der App von vorn.
+        // Ausnahme: gelöschte Artikel mit Kategorie, damit beim nächsten Anlegen dieselbe Kategorie vorausgewählt ist
         fun <T : StoredRecord> Map<String, T>.live() = filterValues { it.deletedAt == null }
         return saved.copy(
             freezers = saved.freezers.live(), compartments = saved.compartments.live(),
-            categories = saved.categories.live(), articles = saved.articles.live(),
+            categories = saved.categories.live(), articles = saved.articles.live() + rememberedArticles(saved),
         )
     }
+
+    /** Je Name den zuletzt gelöschten Artikel mit Kategorie, höchstens [MAX_REMEMBERED], damit die Datei klein bleibt. */
+    private fun rememberedArticles(saved: Book): Map<String, Article> = saved.articles.values
+        .filter { it.deletedAt != null && it.categoryIds.isNotEmpty() }
+        .sortedByDescending { it.seq }
+        .distinctBy { normName(it.name) }
+        .take(MAX_REMEMBERED)
+        .associateBy { it.id }
 
     private suspend fun <T> read(block: LocalRules.() -> T): T = locked { LocalRules(current(), now, newId).block() }
 
