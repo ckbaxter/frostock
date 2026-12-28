@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Artikel anlegen und bearbeiten: Geht es im Fenster unten weiter, steht dort jetzt „Weitere Angaben“ mit einem Pfeil. Ein Tipp darauf blättert weiter.
+
 ## [1.13.1] - 2026-12-28
 
 - Bestand: Die Filter brechen jetzt in die nächste Zeile um. So sind alle sichtbar, ohne seitlich zu scrollen.

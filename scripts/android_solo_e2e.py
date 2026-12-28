@@ -65,6 +65,16 @@ def main():
     see("Packungen")
     fill(0, "Lasagne")
     tap("+1", exact=True)
+    # Unten geht es weiter: Der Hinweis steht da, blättert beim Antippen und verschwindet am Ende
+    see("Weitere Angaben")
+    shot("solo-02-formular")
+    for _ in range(12):
+        if not find("Weitere Angaben"):
+            break
+        tap("Weitere Angaben")
+    gone("Weitere Angaben")
+    see("Vielfältig")
+    shot("solo-02-formular-ende")
     tap("In Fach einlagern", exact=True)
     see("2×")
     without_server_words("Bestand")
