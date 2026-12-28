@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Einstellungen → Updates: „Zuletzt geprüft“ steht jetzt immer da, auch neben dem Ergebnis der Suche. Nach einer fehlgeschlagenen Suche ist es der Zeitpunkt der letzten erfolgreichen.
+
 ## [1.13.1] - 2026-12-28
 
 - Bestand: Die Filter brechen jetzt in die nächste Zeile um. So sind alle sichtbar, ohne seitlich zu scrollen.
