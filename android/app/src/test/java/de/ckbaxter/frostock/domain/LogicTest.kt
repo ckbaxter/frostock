@@ -188,6 +188,8 @@ class LogicTest {
         assertEquals("", detailLine(1, null, null))
         assertEquals("450 g · 3 Port.", detailLine(3, 450, 3))
         assertEquals("leer · 450 g", detailLine(0, 450, null))
+        assertEquals("450 g", detailLine(1, 450, 0))
+        assertEquals("", detailLine(1, 0, 0))
     }
 
     @Test
