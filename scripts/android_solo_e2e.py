@@ -80,6 +80,7 @@ def main():
     see("1 von 2 Packungen ist offen")
     wait("Die Markierung ist gespeichert", lambda: saved('"opened":true'))
     shot("solo-03-angebrochen")
+    scroll_to("−1", exact=True)
     tap("−1", exact=True)
     wait("Die Entnahme ist gespeichert", lambda: saved('"kind":"adjust"'))
     see("Alles noch verschlossen")
