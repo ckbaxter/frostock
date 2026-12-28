@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-28
+
 - Neu: Artikel lassen sich als „Angebrochen“ markieren, mit einem Schalter im Artikel. Im Bestand steht dann „offen“ (bei mehreren Packungen „1 offen“), dazu gibt es den Filter „Angebrochen“. Wird eine Packung entnommen, entfällt die Markierung von selbst. Die App mit Server braucht dafür den nächsten Server-Release nach 1.5.3, vorher fehlt der Schalter.
 - Suche: Angebrochene Artikel sind blau hervorgehoben („Offen“), so wie bisher schon das älteste Exemplar („Älteste“). Trifft beides zu, steht dort „Offen · Älteste“.
 
