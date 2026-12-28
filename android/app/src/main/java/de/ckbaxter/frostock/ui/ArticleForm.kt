@@ -225,14 +225,14 @@ private fun AmountStepper(
     onChange: (String) -> Unit,
 ) {
     val amount = text.toIntOrNull() ?: 0
-    val button = Modifier.width(52.dp).heightIn(min = 48.dp)
+    val button = Modifier.width(48.dp).heightIn(min = 48.dp)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(
             onClick = { onChange(stepAmount(text, -1, optional)) },
             enabled = amount > 0,
