@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-28
+
 - Weboberfläche: Beim Anlegen wählt Frostock die Kategorie passend zum Namen aus. Gab es den Artikel schon einmal (auch wenn er gelöscht ist), übernimmt es dessen Kategorien. Sonst hilft eine Stichwortliste, dann steht „Vorschlag“ daneben. Sobald du selbst eine Kategorie antippst, ändert Frostock nichts mehr.
 - Weboberfläche: Artikel anlegen und bearbeiten: Die Kategorien stehen jetzt platzsparend direkt unter dem Namen.
 
