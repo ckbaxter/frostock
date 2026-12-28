@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-28
+
 - Neu: Artikel lassen sich als „Angebrochen“ markieren, mit einem Schalter im Artikel. Im Bestand steht dann „offen“ (bei mehreren Packungen „1 offen“), dazu gibt es den Filter „Angebrochen“. Wird eine Packung entnommen, entfällt die Markierung von selbst. Die Datenbank wird beim ersten Start automatisch ergänzt.
 - Suche: Angebrochene Artikel sind blau hervorgehoben („Offen“), so wie bisher schon das älteste Exemplar („Älteste“). Trifft beides zu, steht dort „Offen · Älteste“.
 
