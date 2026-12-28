@@ -1,7 +1,6 @@
 package de.ckbaxter.frostock.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -259,8 +257,9 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
             }
 
             if (filtersOpen) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                // Umbrechen statt seitlich scrollen, damit alle Filter sichtbar sind
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // Kennt der Server die Markierung noch nicht, hätte der Filter nie einen Treffer
@@ -278,8 +277,8 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                     )
                 }
                 if (all) {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    FlowRow(
+                        modifier = Modifier.padding(horizontal = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChip(selected = !byCategory, onClick = { byCategory = false }, label = { Text("Nach Gefrierschrank") })
@@ -288,8 +287,8 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
                 }
             } else if (activeFilters > 0) {
                 // Eingeklappt: aktive Filter bleiben sichtbar und lassen sich mit ✕ einzeln aufheben
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (filter != StatusFilter.ALL) {

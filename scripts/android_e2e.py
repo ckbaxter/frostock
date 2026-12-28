@@ -251,6 +251,11 @@ def main():
     call("PATCH", f"/articles/{article['id']}", {"version": article["version"], "opened": True})
     see("1 offen")
     shot("02-bestand")
+    tap("Filter anzeigen", exact=True)
+    for chip in ("Alle 1", "Bald fällig 0", "Abgelaufen 0", "Angebrochen 1", "Kategorie"):
+        wait(f"Filter „{chip}“ ist ohne Scrollen zu sehen", lambda: find(chip, exact=True), 20)
+    shot("02-filter")
+    tap("Filter einklappen", exact=True)
     tap("Suchen", exact=True)
     fill(0, "lasagne")
     see("OFFEN")

@@ -4,6 +4,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Bestand: Die Filter brechen jetzt in die nächste Zeile um. So sind alle sichtbar, ohne seitlich zu scrollen.
 - Behoben: Steht die Menge auf 0, zeigt der Bestand nicht mehr „0 Port.“ oder „0 g“ an.
 
 ## [1.13.0] - 2026-12-28
