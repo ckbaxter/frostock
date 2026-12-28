@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Behoben: Bei einzelnen Artikeln reagierte im geöffneten Detailblatt keine Taste und kein Eingabefeld. Es traf Artikel, deren Angaben samt Verlauf den Bildschirm fast genau füllten.
+
 ## [1.14.0] - 2026-12-28
 
 - Neu: Beim Anlegen wählt Frostock die Kategorie passend zum Namen aus. Gab es den Artikel schon einmal (auch wenn er gelöscht ist), übernimmt es dessen Kategorien. Sonst hilft eine Stichwortliste, dann steht „Vorschlag“ daneben. Sobald du selbst eine Kategorie antippst, ändert Frostock nichts mehr.

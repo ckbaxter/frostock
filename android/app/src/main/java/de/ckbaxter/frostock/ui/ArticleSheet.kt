@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -103,7 +104,9 @@ fun ArticleSheet(
         .mapNotNull { id -> state.categories.firstOrNull { it.id == id && it.deletedAt == null } }
         .sortedWith(compareBy({ it.parentId != null }, { it.sortOrder }, { it.name }))
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // Unterhalb der Statusleiste bleiben: Sonst wächst ein fast bildschirmhohes Blatt beim Hochziehen um deren Höhe,
+    // Compose hält die Bewegung dann für nie beendet, und das Blatt schluckt jedes Antippen.
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.statusBarsPadding()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
