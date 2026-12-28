@@ -89,6 +89,7 @@ class ArticlePatch(Base):
     packs: int | None = Field(default=None, ge=0, le=9999)
     grams: int | None = Field(default=None, ge=0, le=100000)
     portions: int | None = Field(default=None, ge=0, le=9999)
+    opened: bool | None = None
     frozen_on: Day | None = None
     best_before: Day | None = None
     note: str | None = Field(default=None, max_length=500)
@@ -170,6 +171,7 @@ class ImportArticle(ImportRecord):
     packs: Amount
     grams: Amount | None = None
     portions: Amount | None = None
+    opened: bool = False
     frozen_on: dt.date
     best_before: dt.date
     note: str | None = Field(default=None, max_length=500)
@@ -181,7 +183,7 @@ class ImportMovement(ImportBase):
     id: ImportId
     article_id: ImportId | None = None
     article_name: Name80
-    kind: Literal["create", "adjust", "move", "delete"]
+    kind: Literal["create", "adjust", "move", "open", "close", "delete"]
     field: Literal["packs", "grams", "portions"] | None = None
     delta: int | None = Field(default=None, ge=-1_000_000, le=1_000_000)
     from_compartment_id: ImportId | None = None

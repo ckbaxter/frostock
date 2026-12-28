@@ -317,6 +317,72 @@ def test_mengen_nachtraeglich_setzen_und_protokollieren(client, seeded):
     assert r.json()["grams"] is None
 
 
+def _kinds(client, article):
+    return [m["kind"] for m in client.get(f"/api/v1/movements?articleId={article['id']}").json()]
+
+
+def test_angebrochen_markieren_und_aufheben(client, seeded):
+    lasagne = seeded["lasagne"]
+    url = f"/api/v1/articles/{lasagne['id']}"
+    assert lasagne["opened"] is False
+    a = client.patch(url, json={"version": 1, "opened": True}).json()
+    assert (a["opened"], a["packs"], a["version"]) == (True, 2, 2)
+    a = client.patch(url, json={"version": 2, "opened": True, "name": "Lasagne neu"}).json()  # schon markiert
+    a = client.patch(url, json={"version": a["version"], "opened": False}).json()
+    assert a["opened"] is False
+    assert _kinds(client, lasagne) == ["close", "open", "create"]
+    assert client.patch(url, json={"version": a["version"], "opened": None}).status_code == 422
+
+
+def test_entnahme_hebt_angebrochen_auf(client, seeded):
+    lasagne = seeded["lasagne"]
+    url = f"/api/v1/articles/{lasagne['id']}"
+    client.patch(url, json={"version": 1, "opened": True})
+    # Mehr Packungen, andere Mengen und Umbuchen ändern nichts daran
+    client.post(f"{url}/adjust", json={"field": "packs", "delta": 1, "version": 2})
+    client.post(f"{url}/adjust", json={"field": "portions", "delta": -1, "version": 3})
+    a = client.post(f"{url}/move", json={"compartmentId": seeded["comp2"]["id"], "version": 4}).json()
+    assert (a["opened"], a["packs"]) == (True, 3)
+    a = client.post(f"{url}/adjust", json={"field": "packs", "delta": -1, "version": 5}).json()
+    assert (a["opened"], a["packs"]) == (False, 2)
+    assert "close" not in _kinds(client, lasagne)
+    # Ebenso, wenn die Zahl direkt eingegeben wird
+    client.patch(url, json={"version": 6, "opened": True})
+    a = client.patch(url, json={"version": 7, "packs": 1}).json()
+    assert (a["opened"], a["packs"]) == (False, 1)
+
+
+def test_ohne_packung_nicht_angebrochen(client, seeded):
+    url = f"/api/v1/articles/{seeded['lasagne']['id']}"
+    client.patch(url, json={"version": 1, "packs": 0})
+    assert client.patch(url, json={"version": 2, "opened": True}).status_code == 422
+    assert client.get(url).json()["opened"] is False
+
+
+def test_datenbank_ohne_angebrochen_wird_ergaenzt(tmp_path):
+    from frostock import service
+    from frostock.db import Database
+
+    old = Database(tmp_path / "alt.db")
+    freezer = service.create_freezer(old, {"name": "Truhe"})
+    comp = service.create_compartment(old, {"freezer_id": freezer["id"], "number": 1})
+    article = service.create_article(old, {"name": "Erbsen", "frozen_on": dt.date(2026, 12, 1),
+                                           "compartment_id": comp["id"]}, None)
+    cursor = service.sync_since(old, 0)["cursor"]
+    old.conn.execute("ALTER TABLE article DROP COLUMN opened")
+    old.conn.close()
+
+    synced = []
+    for _ in range(2):
+        db = Database(tmp_path / "alt.db")
+        synced.append(service.sync_since(db, cursor))
+        cursor = synced[-1]["cursor"]
+        db.conn.close()
+    # Nach dem Update kommen alle Artikel einmal neu, beim nächsten Start nichts mehr
+    assert [(a["id"], a["opened"], a["version"]) for a in synced[0]["articles"]] == [(article["id"], False, 1)]
+    assert synced[1]["articles"] == []
+
+
 def test_packungen_duerfen_nicht_null_sein(client, seeded):
     lasagne = seeded["lasagne"]
     r = client.patch(f"/api/v1/articles/{lasagne['id']}", json={"version": lasagne["version"], "packs": None})

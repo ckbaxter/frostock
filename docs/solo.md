@@ -29,8 +29,9 @@ Weitere Gefrierschränke und Fächer legst du unter Einstellungen (Zahnrad unten
 
 - Mehrere Gefrierschränke mit Fächern, dazu Packungen, Gramm und Portionen je Artikel
 - Kennzeichnung „Bald fällig“ und „Abgelaufen“, die Frist ist einstellbar
+- Angebrochene Artikel markieren und danach filtern
 - Farbige Kategorien mit Unterkategorien, frei änderbar, Suche und Filter
-- Markierung des ältesten Exemplars, wenn ein gesuchter Artikel in mehreren Fächern liegt
+- Suche hebt Angebrochenes hervor und, wenn ein Artikel in mehreren Fächern liegt, das älteste Exemplar
 - Verlauf je Artikel. Behalten werden die letzten 2.000 Buchungen insgesamt
 - Helles, dunkles oder automatisches Design
 

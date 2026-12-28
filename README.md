@@ -43,8 +43,9 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 
 - Bestand über mehrere Gefrierschränke und Fächer, mit Packungen, Gramm und Portionen
 - Haltbarkeit mit Vorschlag von 6 Monaten, Kennzeichnung „Bald fällig“ und „Abgelaufen“
+- Angebrochene Artikel markieren und danach filtern
 - Farbige Kategorien mit Unterkategorien, Suche und Filter
-- Markierung des ältesten Exemplars, wenn ein gesuchter Artikel in mehreren Fächern liegt
+- Suche hebt Angebrochenes hervor und, wenn ein Artikel in mehreren Fächern liegt, das älteste Exemplar
 - Entnehmen, Umbuchen und Verlauf je Artikel
 - Gemeinsamer Stand in Android-App und Weboberfläche
 - Export und Import des Bestands als JSON in der Weboberfläche

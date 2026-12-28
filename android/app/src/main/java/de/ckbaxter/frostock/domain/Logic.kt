@@ -154,3 +154,22 @@ fun packCount(packs: Int): String? = if (packs > 1) "$packs×" else null
 /** Rest der zweiten Zeile, z. B. „450 g · 3 Port.“. Ohne Packungen beginnt sie mit „leer“. */
 fun detailLine(packs: Int, grams: Int?, portions: Int?): String =
     listOfNotNull(if (packs == 0) "leer" else null, grams?.let { "$it g" }, portions?.let { "$it Port." }).joinToString(" · ")
+
+/** Kennzeichen für angebrochene Artikel. Bei mehreren Packungen ist immer nur eine davon offen. */
+fun openLabel(packs: Int, opened: Boolean?): String? = when {
+    opened != true || packs == 0 -> null
+    packs > 1 -> "1 offen"
+    else -> "offen"
+}
+
+/** Zeile unter dem Schalter „Angebrochen“. */
+fun openHint(packs: Int, opened: Boolean): String = when {
+    packs == 0 -> "Keine Packung mehr da"
+    !opened -> "Alles noch verschlossen"
+    packs > 1 -> "1 von $packs Packungen ist offen"
+    else -> "Die Packung ist offen"
+}
+
+/** Etikett über einem Treffer der Suche: Angebrochenes und das älteste Exemplar sollen zuerst verbraucht werden. */
+fun searchMark(opened: Boolean, oldest: Boolean): String? =
+    listOfNotNull("OFFEN".takeIf { opened }, "ÄLTESTE".takeIf { oldest }).joinToString(" · ").ifEmpty { null }

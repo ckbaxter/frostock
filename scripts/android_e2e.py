@@ -247,7 +247,16 @@ def main():
     compartment = call("POST", "/compartments", {"freezerId": freezer["id"], "number": 1})
     call("POST", "/articles", {"name": "Lasagne", "packs": 2, "frozenOn": str(date.today()), "compartmentId": compartment["id"]})
     see("Lasagne")
+    article = call("GET", "/articles")[0]
+    call("PATCH", f"/articles/{article['id']}", {"version": article["version"], "opened": True})
+    see("1 offen")
     shot("02-bestand")
+    tap("Suchen", exact=True)
+    fill(0, "lasagne")
+    see("OFFEN")
+    shot("02-suche")
+    tap("Suche schließen", exact=True)
+    gone("OFFEN")
 
     print("Kopplungscode für ein weiteres Gerät")
     tap("Einstellungen", exact=True)

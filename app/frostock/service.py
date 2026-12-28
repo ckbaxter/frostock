@@ -178,6 +178,7 @@ def _article_out(conn: sqlite3.Connection, row: sqlite3.Row, soon: int, day: dt.
         "packs": row["packs"],
         "grams": row["grams"],
         "portions": row["portions"],
+        "opened": bool(row["opened"]),
         "frozenOn": row["frozen_on"],
         "bestBefore": row["best_before"],
         "note": row["note"],
@@ -459,7 +460,8 @@ def create_article(db: Database, data: dict, device: str | None) -> dict:
 
 
 def update_article(db: Database, article_id: str, version: int, changes: dict, device: str | None = None) -> dict:
-    """Ändert Stammdaten und Mengen. Geänderte Mengen (auch erstmals gesetzte Gramm oder Portionen) landen im Verlauf."""
+    """Ändert Stammdaten und Mengen. Geänderte Mengen (auch erstmals gesetzte Gramm oder Portionen) landen im Verlauf.
+    Werden es weniger Packungen, war die angebrochene dabei: Die Markierung entfällt."""
     with db.tx() as conn:
         before = _row(conn, "article", article_id)
         category_ids = changes.pop("category_ids", None)
@@ -467,6 +469,12 @@ def update_article(db: Database, article_id: str, version: int, changes: dict, d
             _check_categories(conn, category_ids)
         if "best_before" in changes and changes["best_before"] is None:
             raise ApiError(422, "validation_error", "Die Haltbarkeit darf nicht leer sein.", fields=["bestBefore"])
+        packs = changes.get("packs", before["packs"])
+        if changes.get("opened") and packs == 0:
+            raise ApiError(422, "validation_error", "Ohne Packung lässt sich nichts als angebrochen markieren.",
+                           fields=["opened"])
+        if packs < before["packs"]:
+            changes.setdefault("opened", False)
         changes = {k: (v.isoformat() if isinstance(v, dt.date) else v) for k, v in changes.items()}
         row = _update(conn, "article", article_id, version, changes)
         for field in ("packs", "grams", "portions"):
@@ -474,6 +482,9 @@ def update_article(db: Database, article_id: str, version: int, changes: dict, d
                 delta = (changes[field] or 0) - (before[field] or 0)
                 if delta:
                     _log(conn, row, "adjust", device, field=field, delta=delta)
+        # Fällt die Markierung mit einer entnommenen Packung weg, steht im Verlauf schon die Entnahme
+        if row["opened"] != before["opened"] and packs >= before["packs"]:
+            _log(conn, row, "open" if row["opened"] else "close", device)
         if category_ids is not None:
             _set_categories(conn, article_id, category_ids)
             _touch(conn, "article", article_id)
@@ -498,7 +509,10 @@ def adjust_article(db: Database, article_id: str, data: dict, device: str | None
         applied = new_value - current
         if applied == 0:
             return _article_out(conn, row, _soon_days(conn), _today())
-        _update(conn, "article", article_id, data["version"], {field: new_value})
+        changes: dict[str, Any] = {field: new_value}
+        if field == "packs" and applied < 0:
+            changes["opened"] = False  # die angebrochene Packung wird zuerst aufgebraucht
+        _update(conn, "article", article_id, data["version"], changes)
         _log(conn, row, "adjust", device, field=field, delta=applied)
         return _article_out(conn, _row(conn, "article", article_id), _soon_days(conn), _today())
 
@@ -674,6 +688,7 @@ def import_all(db: Database, data: dict, confirm: str | None) -> None:
             for a in parsed.articles:
                 _insert_raw(conn, "article", a, {
                     "name": a.name, "packs": a.packs, "grams": a.grams, "portions": a.portions,
+                    "opened": a.opened and a.packs > 0,
                     "frozen_on": a.frozen_on.isoformat(), "best_before": a.best_before.isoformat(), "note": a.note,
                     "compartment_id": a.compartment_id})
                 _set_categories(conn, a.id, a.category_ids)

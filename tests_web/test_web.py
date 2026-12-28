@@ -184,6 +184,69 @@ def test_anzahl_nur_ab_zwei(open_page):
     if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"])
 
 
+def test_angebrochen_markieren(open_page):
+    page, other = open_page("iPad"), open_page("Handy", viewport={"width": 390, "height": 844})
+    freezer = api(page, "POST", "/freezers", {"name": "Küche"})
+    compartment = api(page, "POST", "/compartments", {"freezerId": freezer["id"], "number": 1})
+    for name, packs in (("Brokkoli", 1), ("Erbsen", 2), ("Spinat", 0)):
+        api(page, "POST", "/articles", {"name": name, "packs": packs, "compartmentId": compartment["id"],
+                                        "categoryIds": [], "frozenOn": "2026-12-01"})
+    pill = lambda p, name: p.locator(".pill", has_text=name)
+    dialog = page.locator("#dlg")
+    switch = dialog.get_by_role("switch", name="Angebrochen")
+
+    pill(page, "Erbsen").click()
+    expect(switch).to_have_attribute("aria-checked", "false")
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "true")
+    expect(switch).to_contain_text("1 von 2 Packungen ist offen")
+    expect(dialog.locator("#history")).to_contain_text("Angebrochen")
+    expect(pill(other, "Erbsen").locator(".open")).to_have_text("1 offen")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-dialog.png")
+    dialog.get_by_role("button", name="Fertig").click()
+
+    pill(page, "Brokkoli").click()
+    switch.click()
+    dialog.get_by_role("button", name="Fertig").click()
+    expect(pill(page, "Brokkoli").locator(".open")).to_have_text("offen")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-bestand.png")
+    page.get_by_role("button", name="Angebrochen 2").click()
+    expect(page.locator(".pill")).to_have_count(2)
+
+    # Eine Packung entnehmen hebt die Markierung auf
+    pill(page, "Erbsen").click()
+    dialog.locator("[data-adj$='|packs|-1']").click()
+    expect(switch).to_have_attribute("aria-checked", "false")
+    dialog.get_by_role("button", name="Fertig").click()
+    expect(page.locator(".pill")).to_have_count(1)
+    page.get_by_role("button", name="Alle").click()
+    pill(page, "Spinat").click()
+    expect(switch).to_be_disabled()
+
+
+def test_suche_hebt_offene_und_aelteste_hervor(open_page):
+    page = open_page()
+    freezer = api(page, "POST", "/freezers", {"name": "Küche"})
+    ids = {}
+    for number, day in ((1, "2026-09-27"), (2, "2026-11-14"), (3, "2026-12-20")):
+        compartment = api(page, "POST", "/compartments", {"freezerId": freezer["id"], "number": number})
+        ids[number] = api(page, "POST", "/articles", {"name": "Erbsen", "packs": 2, "compartmentId": compartment["id"],
+                                                      "categoryIds": [], "frozenOn": day})["id"]
+    api(page, "PATCH", f"/articles/{ids[2]}", {"version": 1, "opened": True})
+    tag = lambda n: page.locator(f".pill[data-article='{ids[n]}'] .mark-tag")
+    expect(page.locator(".pill .open")).to_have_count(1)
+    expect(page.locator(".mark-tag")).to_have_count(0)  # nur bei der Suche
+
+    page.get_by_label("Artikel suchen").fill("erbs")
+    expect(tag(1)).to_have_text("Älteste")
+    expect(tag(2)).to_have_text("Offen")
+    expect(tag(3)).to_have_count(0)
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-suche.png")
+    api(page, "PATCH", f"/articles/{ids[1]}", {"version": 1, "opened": True})
+    expect(tag(1)).to_have_text("Offen · Älteste")
+    if os.environ.get("SHOT"): page.screenshot(path=os.environ["SHOT"] + "-suche2.png")
+
+
 def test_falscher_code(open_page, browser, server):
     context = browser.new_context(**IPAD)
     page = context.new_page()

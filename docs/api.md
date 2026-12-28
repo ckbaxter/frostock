@@ -30,8 +30,8 @@ Diese Beschreibung gilt für Server (`app/`), Weboberfläche (`web/`) und Androi
 | `freezer` | `id`, `name` (1–40 Zeichen), `sortOrder` |
 | `compartment` | `id`, `freezerId`, `number` (ganze Zahl ≥ 1, eindeutig je Gerät), `label` (optional) |
 | `category` | `id`, `name` (1–40), `color` (`#RRGGBB`), `parentId` (null = Hauptkategorie, sonst Verweis auf Hauptkategorie), `sortOrder` |
-| `article` | `id`, `name` (1–80), `packs` (≥ 0), `grams` (optional, ≥ 0), `portions` (optional, ≥ 0), `frozenOn`, `bestBefore`, `note` (optional, ≤ 500), `compartmentId`, `categoryIds` (Liste) |
-| `movement` | `id`, `articleId`, `articleName` (Kopie, bleibt nach Löschung lesbar), `kind` (`create`, `adjust`, `move`, `delete`), `field` (bei `adjust`: `packs`, `grams` oder `portions`), `delta`, `fromCompartmentId`, `toCompartmentId`, `device`, `at` |
+| `article` | `id`, `name` (1–80), `packs` (≥ 0), `grams` (optional, ≥ 0), `portions` (optional, ≥ 0), `opened` (eine Packung ist angebrochen, Standard `false`), `frozenOn`, `bestBefore`, `note` (optional, ≤ 500), `compartmentId`, `categoryIds` (Liste) |
+| `movement` | `id`, `articleId`, `articleName` (Kopie, bleibt nach Löschung lesbar), `kind` (`create`, `adjust`, `move`, `open` und `close` für die Markierung „angebrochen“, `delete`), `field` (bei `adjust`: `packs`, `grams` oder `portions`), `delta`, `fromCompartmentId`, `toCompartmentId`, `device`, `at` |
 | `setting` | `soonDays` (Standard 30), serverweit. Der Server erzeugt beim Anlegen zudem eine Epoch-Kennung für den Sync |
 | `device` | `id`, `name`, `createdAt`, `lastSeenAt` (der Token-Hash wird nie ausgegeben) |
 
@@ -46,6 +46,7 @@ Abgeleitete Felder (nur in Antworten, nicht gespeichert):
 - Eine Kategorie hat höchstens zwei Ebenen. Eine Unterkategorie darf nicht selbst Elternteil sein.
 - Ein Artikel kann mehreren Kategorien zugeordnet sein. Die Kategorien müssen nicht auf einer Ebene liegen.
 - Die Anzahl `packs` darf nie unter 0 fallen. Ein Artikel mit 0 Packungen bleibt bestehen und wird in der Liste als „leer“ angezeigt, bis er gelöscht wird.
+- `opened` heißt: Genau eine Packung ist angebrochen, egal wie viele es sind. Sinkt `packs` (per `adjust` oder `PATCH`), wird `opened` wieder `false`, denn die offene Packung wird zuerst aufgebraucht. Bei 0 Packungen gibt `opened: true` einen Fehler 422. Beim Anlegen lässt es sich nicht setzen.
 - Fach-Nummern sind je Gerät eindeutig.
 - Ein Gefrierschrank mit Artikeln oder ein Fach mit Artikeln kann nicht gelöscht werden (`in_use`). Vorher umbuchen oder entnehmen. Leere Fächer eines Gefrierschranks werden beim Löschen des Schranks mit entfernt.
 - Eine Hauptkategorie mit Unterkategorien kann nicht gelöscht werden (`in_use`). Beim Löschen einer Kategorie verlieren Artikel nur die Zuordnung.
@@ -79,7 +80,7 @@ Beim ersten Start ohne gekoppeltes Gerät schreibt der Server einen Kopplungscod
 | GET | `/articles` | Liste mit Filtern, siehe unten |
 | GET | `/articles/{id}` | Einzelner Artikel |
 | POST | `/articles` | Anlegen (Felder siehe Modell) |
-| PATCH | `/articles/{id}` | Ändern (Name, Notiz, Einfrierdatum, Haltbarkeit, Kategorien, Mengen `packs`/`grams`/`portions`), mit `version`. `grams` und `portions` lassen sich nachträglich setzen oder mit `null` entfernen; geänderte Mengen erscheinen im Verlauf |
+| PATCH | `/articles/{id}` | Ändern (Name, Notiz, Einfrierdatum, Haltbarkeit, Kategorien, Mengen `packs`/`grams`/`portions`, `opened`), mit `version`. `grams` und `portions` lassen sich nachträglich setzen oder mit `null` entfernen; geänderte Mengen erscheinen im Verlauf |
 | DELETE | `/articles/{id}?version=…` | Löschen (Tombstone) |
 | POST | `/articles/{id}/adjust` | Menge ändern: `{"field": "packs", "delta": -1, "version": 3}`. Ergebnis: aktualisierter Artikel. Das Feld `addToShopping` älterer Apps wird angenommen, hat aber keine Wirkung mehr |
 | POST | `/articles/{id}/move` | Umbuchen: `{"compartmentId": "…", "version": 3}` |

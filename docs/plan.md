@@ -17,8 +17,8 @@ Dieses Dokument ist der Plan für die Umsetzung. Die Mockups liegen als Claude-A
 - Umbuchen zwischen Fächern und Geräten, mit Verlauf
 - Kategorien und Unterkategorien (zwei Ebenen), frei anlegbar, jede mit eigener Farbe
 - Warnungen "Bald fällig" und "Abgelaufen"
-- Suche und Filter, auch nach Kategorie (Unterkategorien inklusive, mehrere gleichzeitig), dazu die Schnellfilter "Bald fällig" und "Abgelaufen"
-- Älteste zuerst verbrauchen: Liegt ein Artikel in mehreren Fächern, markiert die Suche das älteste Exemplar und zeigt bei jedem das Alter
+- Suche und Filter, auch nach Kategorie (Unterkategorien inklusive, mehrere gleichzeitig), dazu die Schnellfilter "Bald fällig", "Abgelaufen" und "Angebrochen"
+- Älteste zuerst verbrauchen: Liegt ein Artikel in mehreren Fächern, markiert die Suche das älteste Exemplar und zeigt bei jedem das Alter. Angebrochene Artikel hebt sie ebenfalls hervor
 - Einkaufsliste: Artikel, die entnommen oder gelöscht wurden, landen auf Wunsch auf einer Liste der App [Einkaufsliste](https://github.com/ckbaxter/einkaufsliste)
 - Anzeige: Artikel als farbige Pillen, die in Zeilen umbrechen. Ein Schalter in den Einstellungen wechselt zwischen dicht und großzügig.
 - Export und Import als JSON (Frizor hat keinen Export; die Daten werden von Hand übertragen)

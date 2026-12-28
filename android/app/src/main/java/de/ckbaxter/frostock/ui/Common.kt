@@ -29,7 +29,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +45,9 @@ import de.ckbaxter.frostock.data.ApiException
 import de.ckbaxter.frostock.data.Article
 import de.ckbaxter.frostock.domain.Status
 import de.ckbaxter.frostock.domain.detailLine
+import de.ckbaxter.frostock.domain.openLabel
 import de.ckbaxter.frostock.domain.packCount
+import de.ckbaxter.frostock.domain.searchMark
 import de.ckbaxter.frostock.domain.textColorFor
 
 /** Zugriff auf Container (Api, Store, Einstellungen) aus jeder Composable. */
@@ -74,7 +80,8 @@ fun Throwable.userMessage(): String = when (this) {
 
 /**
  * Artikel-Pille wie im Bestand: Hintergrund nach Kategorie, Status als Kennzeichen.
- * Bei der Suche: [ageLine] zeigt das Alter, [oldest] markiert das älteste Exemplar eines Artikels in mehreren Fächern.
+ * Bei der Suche: [ageLine] zeigt das Alter, [oldest] markiert das älteste Exemplar eines Artikels in mehreren Fächern,
+ * [highlightOpen] hebt angebrochene Artikel blau hervor.
  */
 @Composable
 fun ArticlePill(
@@ -83,6 +90,7 @@ fun ArticlePill(
     onClick: () -> Unit,
     place: String? = null,
     oldest: Boolean = false,
+    highlightOpen: Boolean = false,
     ageLine: String? = null,
 ) {
     val bg = colorOf(article.color)
@@ -90,10 +98,13 @@ fun ArticlePill(
     val pad = if (dense) PaddingValues(horizontal = 8.dp, vertical = 4.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     val shape = RoundedCornerShape(10.dp)
     // Ring mit Abstand um die Pille; oben und rechts Platz, damit die Eckmarke übersteht und den Namen nicht verdeckt.
-    val ring = if (oldest) {
+    val openHit = highlightOpen && openLabel(article.packs, article.opened) != null
+    val mark = searchMark(openHit, oldest)
+    val markColor = if (openHit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val ring = if (mark != null) {
         Modifier
             .padding(top = 8.dp, end = 6.dp)
-            .border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(14.dp))
+            .border(2.dp, markColor, RoundedCornerShape(14.dp))
             .padding(4.dp)
     } else {
         Modifier
@@ -109,9 +120,11 @@ fun ArticlePill(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val count = packCount(article.packs)
                 val details = detailLine(article.packs, article.grams, article.portions)
+                val opened = openLabel(article.packs, article.opened)
                 count?.let { CountTag(it, dense) }
+                opened?.let { OpenTag(it) }
                 // Gibt es sonst nichts zu zeigen, hält der leere Text die Zeile frei: Alle Pillen bleiben gleich hoch.
-                if (details.isNotEmpty() || (count == null && !hasStatusTag(article))) {
+                if (details.isNotEmpty() || (count == null && opened == null && !hasStatusTag(article))) {
                     Text(details, color = fg, fontSize = if (dense) 11.sp else 13.sp)
                 }
                 StatusTag(article, fg)
@@ -119,17 +132,17 @@ fun ArticlePill(
             ageLine?.let { Text(it, color = fg, fontWeight = FontWeight.Bold, fontSize = if (dense) 11.sp else 12.sp) }
             place?.let { Text(it, color = fg, fontSize = if (dense) 11.sp else 12.sp) }
         }
-        if (oldest) {
+        if (mark != null) {
             Text(
-                "ÄLTESTE",
-                color = MaterialTheme.colorScheme.onSurface,
+                mark,
+                color = markColor,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(6.dp))
+                    .border(1.dp, markColor, RoundedCornerShape(6.dp))
                     .padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
@@ -148,6 +161,36 @@ private fun CountTag(label: String, dense: Boolean) {
             .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 1.dp),
     )
+}
+
+/** Aufgerissene Tüte, das Zeichen für „angebrochen“. */
+val OpenPackIcon: ImageVector = ImageVector.Builder("OpenPack", 24.dp, 24.dp, 24f, 24f).apply {
+    path(stroke = SolidColor(Color.Black), strokeLineWidth = 2.6f, strokeLineJoin = StrokeJoin.Round) {
+        moveTo(5f, 4f)
+        lineTo(8.5f, 8f)
+        lineTo(12f, 4f)
+        lineTo(15.5f, 8f)
+        lineTo(19f, 4f)
+        verticalLineTo(21f)
+        horizontalLineTo(5f)
+        close()
+    }
+}.build()
+
+/** Kennzeichen „offen“ für angebrochene Artikel. */
+@Composable
+private fun OpenTag(label: String) {
+    val blue = Color(0xFF0E4F8B)
+    Row(
+        modifier = Modifier
+            .background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(6.dp))
+            .padding(start = 4.dp, end = 6.dp, top = 1.dp, bottom = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(OpenPackIcon, contentDescription = null, tint = blue, modifier = Modifier.size(12.dp))
+        Text(label, color = blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 private fun hasStatusTag(a: Article) = a.status == "expired" || a.status == "soon"

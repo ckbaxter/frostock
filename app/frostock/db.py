@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS article (
     packs INTEGER NOT NULL,
     grams INTEGER,
     portions INTEGER,
+    opened INTEGER NOT NULL DEFAULT 0,
     frozen_on TEXT NOT NULL,
     best_before TEXT NOT NULL,
     note TEXT,
@@ -162,6 +163,7 @@ class Database:
         self.conn.execute("PRAGMA journal_mode = WAL")
         self._drop_shopping_list()
         self.conn.executescript(SCHEMA)
+        self._add_opened()
         self.conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('seq', '0')")
         self.conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('epoch', ?)", (secrets.token_hex(8),))
         self.conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('soonDays', '30')")
@@ -176,6 +178,14 @@ class Database:
             if not target.exists():
                 self.conn.execute("VACUUM INTO ?", (str(target),))
         self.conn.execute("DROP TABLE shopping_item")
+
+    def _add_opened(self) -> None:
+        """Bis Version 1.5 ließ sich nicht markieren, ob eine Packung angebrochen ist."""
+        if any(col["name"] == "opened" for col in self.conn.execute("PRAGMA table_info(article)")):
+            return
+        self.conn.execute("ALTER TABLE article ADD COLUMN opened INTEGER NOT NULL DEFAULT 0")
+        # Laufende Clients sollen das neue Feld gleich bekommen: Beim nächsten Abruf gelten alle Artikel als geändert
+        self.conn.execute("DELETE FROM meta WHERE key = 'status_day'")
 
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
