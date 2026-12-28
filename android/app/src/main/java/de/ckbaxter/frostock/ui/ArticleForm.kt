@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -150,8 +148,9 @@ fun ArticleForm(
             // Der Fehler steht außerhalb des scrollbaren Teils, damit er immer zu sehen ist
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Column(
-                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                ScrollHintColumn(
+                    hint = "Weitere Angaben",
+                    modifier = Modifier.weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     OutlinedTextField(
