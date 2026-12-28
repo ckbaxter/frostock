@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Neu: Beim Anlegen wählt Frostock die Kategorie passend zum Namen aus. Gab es den Artikel schon einmal (auch wenn er gelöscht ist), übernimmt es dessen Kategorien. Sonst hilft eine Stichwortliste, dann steht „Vorschlag“ daneben. Sobald du selbst eine Kategorie antippst, ändert Frostock nichts mehr.
+- Artikel anlegen und bearbeiten: Die Kategorien stehen jetzt platzsparend direkt unter dem Namen.
 - Artikel anlegen und bearbeiten: Geht es im Fenster unten weiter, steht dort jetzt „Weitere Angaben“ mit einem Pfeil. Ein Tipp darauf blättert weiter.
 - Einstellungen → Updates: „Zuletzt geprüft“ steht jetzt immer da, auch neben dem Ergebnis der Suche. Nach einer fehlgeschlagenen Suche ist es der Zeitpunkt der letzten erfolgreichen.
 - Behoben: „Packungen“ bricht im Artikelformular nicht mehr mitten im Wort um.

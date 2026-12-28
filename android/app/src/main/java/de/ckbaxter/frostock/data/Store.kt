@@ -20,6 +20,8 @@ data class State(
     val compartments: List<Compartment> = emptyList(),
     val categories: List<Category> = emptyList(),
     val articles: List<Article> = emptyList(),
+    /** Gelöschte Artikel, nur für die Kategorie beim Anlegen. */
+    val removed: List<Article> = emptyList(),
     val soonDays: Int = 30,
     val loaded: Boolean = false,
 )
@@ -56,6 +58,7 @@ class Store(private val api: Api) {
     private val compartments = linkedMapOf<String, Compartment>()
     private val categories = linkedMapOf<String, Category>()
     private val articles = linkedMapOf<String, Article>()
+    private val removed = linkedMapOf<String, Article>()
     private var soonDays = 30
 
     private val _state = MutableStateFlow(State())
@@ -95,6 +98,7 @@ class Store(private val api: Api) {
         r.compartments.merge(compartments)
         r.categories.merge(categories)
         r.articles.merge(articles)
+        r.articles.forEach { if (it.deletedAt != null) removed[it.id] = it else removed.remove(it.id) }
         soonDays = r.settings.soonDays
         cursor = r.cursor
         epoch = r.epoch
@@ -106,7 +110,7 @@ class Store(private val api: Api) {
     }
 
     private fun clearAll() {
-        freezers.clear(); compartments.clear(); categories.clear(); articles.clear()
+        freezers.clear(); compartments.clear(); categories.clear(); articles.clear(); removed.clear()
         cursor = 0; epoch = null
     }
 
@@ -116,6 +120,7 @@ class Store(private val api: Api) {
             compartments = compartments.values.sortedWith(compareBy<Compartment>({ it.freezerId }, { it.number })),
             categories = categories.values.sortedWith(compareBy<Category>({ it.parentId != null }, { it.sortOrder }, { it.name })),
             articles = articles.values.toList(),
+            removed = removed.values.toList(),
             soonDays = soonDays,
             loaded = true,
         )

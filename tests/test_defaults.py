@@ -36,3 +36,16 @@ def test_frostock_solo_hat_dieselben_standardkategorien() -> None:
     solo = [(c["name"], c["color"], [(s["name"], s["color"]) for s in c["children"]])
             for c in json.loads(path.read_text(encoding="utf-8"))]
     assert solo == DEFAULT_CATEGORIES
+
+
+def test_stichwortliste_ist_ueberall_gleich_und_passt_zu_den_standardkategorien() -> None:
+    """Web-App und Android-App raten die Kategorie eines neuen Artikels aus derselben Liste."""
+    root = Path(__file__).resolve().parents[1]
+    web = (root / "web/category-keywords.json").read_text(encoding="utf-8")
+    assert web == (root / "android/app/src/main/assets/category_keywords.json").read_text(encoding="utf-8")
+    entries = json.loads(web)
+    known = {n for n, _, _ in DEFAULT_CATEGORIES} | {s for _, _, subs in DEFAULT_CATEGORIES for s, _ in subs}
+    assert {e["category"] for e in entries} - {None} <= known
+    words = [w for e in entries for w in e["words"] + e["weak"]]
+    assert len(words) == len(set(words))
+    assert all(w == w.lower() and "ß" not in w for w in words)

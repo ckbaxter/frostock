@@ -62,8 +62,11 @@ def main():
     see("Fach 3")
     without_server_words("Leerer Bestand")
     tap("Artikel in Fach 1 hinzufügen")
-    see("Packungen")
+    see("Neuer Artikel")
     fill(0, "Lasagne")
+    see("Vorschlag")  # Kategorie aus der Stichwortliste
+    shot("solo-02-vorschlag")
+    scroll_to("+1", exact=True)  # die erste Zeile sind die Packungen
     tap("+1", exact=True)
     # Unten geht es weiter: Der Hinweis steht da, blättert beim Antippen und verschwindet am Ende
     see("Weitere Angaben")
@@ -73,7 +76,7 @@ def main():
             break
         tap("Weitere Angaben")
     gone("Weitere Angaben")
-    see("Vielfältig")
+    see("Garage · 3")  # die Fächer stehen am Ende
     shot("solo-02-formular-ende")
     tap("In Fach einlagern", exact=True)
     see("2×")
@@ -87,6 +90,7 @@ def main():
     see("1 von 2 Packungen ist offen")
     wait("Die Markierung ist gespeichert", lambda: saved('"opened":true'))
     shot("solo-03-angebrochen")
+    scroll_to("−1", exact=True)
     tap("−1", exact=True)
     wait("Die Entnahme ist gespeichert", lambda: saved('"kind":"adjust"'))
     see("Alles noch verschlossen")

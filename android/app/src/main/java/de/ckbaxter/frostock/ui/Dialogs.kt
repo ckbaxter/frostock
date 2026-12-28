@@ -2,6 +2,8 @@ package de.ckbaxter.frostock.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,6 +11,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
@@ -85,25 +88,49 @@ private fun CheckRow(label: String, id: String, selected: Set<String>, onChange:
     }
 }
 
-/** Auswahl von Kategorien in Formularen (Mehrfachwahl als Chips). */
+/**
+ * Auswahl von Kategorien in Formularen (Mehrfachwahl als Chips). [first] stehen vorn.
+ * [suggested]: Die Auswahl ist aus der Stichwortliste geraten, daneben steht deshalb „Vorschlag“.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CategoryChips(categories: List<Category>, selected: List<String>, onChange: (List<String>) -> Unit) {
+fun CategoryChips(
+    categories: List<Category>,
+    selected: List<String>,
+    first: List<String> = emptyList(),
+    suggested: Boolean = false,
+    onChange: (List<String>) -> Unit,
+) {
+    val tree = categories.filter { it.parentId == null }.flatMap { main -> listOf(main) + categories.filter { it.parentId == main.id } }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Kategorien", style = MaterialTheme.typography.labelLarge)
-        categories.forEach { c ->
-            val tint = colorOf(c.color)
-            val onTint = colorOf(runCatching { textColorFor(c.color) }.getOrDefault("#FFFFFF"))
-            FilterChip(
-                selected = c.id in selected,
-                onClick = { onChange(if (c.id in selected) selected - c.id else selected + c.id) },
-                label = { Text(if (c.parentId != null) "  ${c.name}" else c.name) },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = tint.copy(alpha = 0.25f),
-                    selectedContainerColor = tint,
-                    selectedLabelColor = onTint,
-                    selectedLeadingIconColor = onTint,
-                ),
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Kategorien", style = MaterialTheme.typography.labelLarge)
+            if (suggested) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = MaterialTheme.shapes.extraSmall,
+                ) {
+                    Text("Vorschlag", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            tree.sortedBy { it.id !in first }.forEach { c ->
+                val tint = colorOf(c.color)
+                val onTint = colorOf(runCatching { textColorFor(c.color) }.getOrDefault("#FFFFFF"))
+                FilterChip(
+                    selected = c.id in selected,
+                    onClick = { onChange(if (c.id in selected) selected - c.id else selected + c.id) },
+                    label = { Text(c.name) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = tint.copy(alpha = 0.25f),
+                        selectedContainerColor = tint,
+                        selectedLabelColor = onTint,
+                        selectedLeadingIconColor = onTint,
+                    ),
+                )
+            }
         }
     }
 }

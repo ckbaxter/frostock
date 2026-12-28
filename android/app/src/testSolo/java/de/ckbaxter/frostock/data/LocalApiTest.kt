@@ -346,6 +346,22 @@ class LocalApiTest {
     }
 
     @Test
+    fun geloeschterArtikelMitKategorieBleibtNachNeustartBekannt() {
+        val c = compartment(freezer())
+        for (name in listOf("Beilagen", "Desserts")) {
+            val a = add(c, "Blätterteig", "categoryIds" to listOf(category(name).id))
+            delete("/articles/${a.id}", 1)
+        }
+        repeat(2) {
+            api = open()
+            val known = sync().articles.single()
+            assertNotNull(known.deletedAt)
+            assertEquals(listOf(category("Desserts").id), known.categoryIds)
+            patch("/settings", "soonDays" to 7 + it) // speichert den aufgeräumten Stand
+        }
+    }
+
+    @Test
     fun geloeschteStandardkategorieKommtNichtZurueck() {
         delete("/categories/${category("Desserts").id}", 1)
         api = open()
