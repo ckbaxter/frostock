@@ -89,6 +89,7 @@ button { cursor: pointer; }
 .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
 .btn.danger { color: #B91C1C; border-color: #FCA5A5; }
 .btn.small { min-height: 34px; padding: 0 10px; font-size: 14px; border-radius: 10px; }
+.btn:disabled { cursor: default; opacity: .45; }
 .btn.fab {
   position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 7;
   min-height: 56px; padding: 0 20px; border-radius: 28px; background: var(--blue); color: #fff; border: 0;

@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+- Einkaufsliste (Weboberfläche): Die Frage erscheint erst, wenn du den Artikel schließt, nicht mehr mitten beim Tippen. Die Knöpfe reagieren erst nach einem kurzen Moment. Buchst du die Packung vorher zurück, entfällt die Frage.
+
 ## [1.6.1] - 2026-12-28
 
 - Weboberfläche: Beim Anlegen wählt Frostock die Kategorie passend zum Namen aus. Gab es den Artikel schon einmal (auch wenn er gelöscht ist), übernimmt es dessen Kategorien. Sonst hilft eine Stichwortliste, dann steht „Vorschlag“ daneben. Sobald du selbst eine Kategorie antippst, ändert Frostock nichts mehr.
