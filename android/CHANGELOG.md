@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Einkaufsliste (App mit Server): Die Frage erscheint erst, wenn du den Artikel schließt, nicht mehr mitten beim Tippen. Die Knöpfe reagieren erst nach einem kurzen Moment, und Antippen neben dem Fenster schließt es nicht. Buchst du die Packung vorher zurück, entfällt die Frage.
+
 ## [1.14.1] - 2026-12-28
 
 - Behoben: Bei einzelnen Artikeln reagierte im geöffneten Detailblatt keine Taste und kein Eingabefeld. Es traf Artikel, deren Angaben samt Verlauf den Bildschirm fast genau füllten.

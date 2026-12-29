@@ -425,6 +425,10 @@ fun BestandScreen(state: State, notify: (String) -> Unit) {
         )
     }
 
+    // Nach der Einkaufsliste wird erst gefragt, wenn Blatt und Formular zu sind
+    val editingArticle = selected != null || showForm
+    LaunchedEffect(editingArticle) { c.shopping.editing(editingArticle) }
+
     selected?.let { a ->
         ArticleSheet(
             article = a,

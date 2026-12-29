@@ -52,6 +52,8 @@ import de.ckbaxter.frostock.domain.germanDate
 import de.ckbaxter.frostock.domain.germanDateTime
 import de.ckbaxter.frostock.domain.openHint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 /**
@@ -156,14 +158,19 @@ fun ArticleSheet(
                 version = a.version,
                 onDelta = { d ->
                     act {
-                        c.store.adjust(a, "packs", d)
-                        if (d < 0 && a.packs > 0) c.shopping.taken(a.name)
+                        // Auch beim sofortigen Schließen des Blatts zu Ende führen, sonst fehlt die Frage
+                        withContext(NonCancellable) {
+                            c.store.adjust(a, "packs", d)
+                            if (d > 0 || a.packs > 0) c.shopping.packsChanged(a.name, d)
+                        }
                     }
                 },
                 onSet = { v ->
                     act {
-                        c.store.setAmount(a, "packs", v)
-                        if (v < a.packs) c.shopping.taken(a.name)
+                        withContext(NonCancellable) {
+                            c.store.setAmount(a, "packs", v)
+                            c.shopping.packsChanged(a.name, v - a.packs)
+                        }
                     }
                 },
                 onInvalid = { notify("Packungen als Zahl von 0 bis 9999 eingeben.") },
@@ -252,11 +259,13 @@ fun ArticleSheet(
                 deleting = true
                 act {
                     try {
-                        c.store.deleteArticle(a)
+                        withContext(NonCancellable) {
+                            c.store.deleteArticle(a)
+                            c.shopping.deleted(a.name)
+                        }
                     } finally {
                         deleting = false
                     }
-                    c.shopping.taken(a.name, waitMillis = 0)
                     onDismiss()
                 }
             },
