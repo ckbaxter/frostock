@@ -125,16 +125,6 @@ Jede Phase endet mit einem Release-Tag. Die Server-Version und die App-Version w
 - **Prüfungen:** `tests.yml` prüft nur die Teile, deren Dateien sich geändert haben (Server, Weboberfläche im Browser, Android-App). Der Job „CI“ fasst alles zusammen und reicht als Pflicht-Check. `android-start.yml` spielt die App im Emulator gegen einen echten Server durch (`scripts/android_e2e.py`).
 - **Wer auslöst:** Alle anderen Releases und das Deployment (`make release`, `make android-release`, `make deploy`) löst der Nutzer selbst aus. Änderungen werden über Pull Requests nach `main` gemergt, Release-Tags entstehen erst danach.
 
-## Besitznachweis für Google
-
-Google verlangt für die Entwickler-Verifizierung je Paketname einen Nachweis, dass der Signaturschlüssel dir gehört. Dafür:
-
-1. In der Google-Konsole den Paketnamen (`de.ckbaxter.frostock` und `de.ckbaxter.frostock.solo`) mit dem SHA-256-Fingerabdruck des Schlüssels anlegen und den angezeigten Code kopieren.
-2. Auf GitHub: Actions → „Android-Besitznachweis“ → Run workflow, Code einfügen.
-3. Aus dem fertigen Lauf das Artefakt `android-nachweis` laden (ZIP mit beiden APKs, 3 Tage verfügbar) und jede APK bei ihrem Paket hochladen.
-
-Die Zusammenfassung des Laufs zeigt Paketname und Fingerabdruck.
-
 ## Datenschutz im Repository
 
 Das Repository kann öffentlich sein. Deshalb gilt: keine echten Inventardaten, keine Hostnamen, IP-Adressen, Tokens, Passwörter oder Keystores im Repository. `.env.example` enthält nur Platzhalter. `data/` ist ignoriert. Testdaten sind erfunden. Vor dem Umstellen auf öffentlich wurde die ganze Historie samt Pull Requests auf Geheimnisse, Hostnamen und IP-Adressen geprüft (21.12.2026, ohne Fund).
