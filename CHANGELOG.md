@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen am Server und an der Weboberfläche stehen hier. 
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-29
+
 - Einkaufsliste (Weboberfläche): Die Frage erscheint erst, wenn du den Artikel schließt, nicht mehr mitten beim Tippen. Die Knöpfe reagieren erst nach einem kurzen Moment. Buchst du die Packung vorher zurück, entfällt die Frage.
 
 ## [1.6.1] - 2026-12-28
