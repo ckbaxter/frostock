@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.14.3] - 2026-12-29
+
 - Einkaufsliste (App mit Server): Die Frage erscheint erst, wenn du den Artikel schließt, nicht mehr mitten beim Tippen. Die Knöpfe reagieren erst nach einem kurzen Moment, und Antippen neben dem Fenster schließt es nicht. Buchst du die Packung vorher zurück, entfällt die Frage.
 
 ## [1.14.2] - 2026-12-29
