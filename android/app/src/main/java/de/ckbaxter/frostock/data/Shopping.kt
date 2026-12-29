@@ -1,10 +1,10 @@
 package de.ckbaxter.frostock.data
 
 import de.ckbaxter.frostock.Variant
+import de.ckbaxter.frostock.domain.Withdrawal
+import de.ckbaxter.frostock.domain.Withdrawals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,8 +12,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Offene Frage an den Nutzer: Auf welche der [lists] soll [article]? */
-data class ShoppingQuestion(val article: String, val lists: List<ShoppingList>, val last: String?)
+/** Offene Frage an den Nutzer: Auf welche der [lists] soll der entnommene Artikel? */
+data class ShoppingQuestion(val withdrawal: Withdrawal, val lists: List<ShoppingList>, val last: String?)
 
 /** Offene Frage an den Nutzer: [article] steht schon auf [list]. Menge von [quantity] auf [increased] erhöhen? */
 data class IncreaseQuestion(val article: String, val list: ShoppingList, val quantity: String?, val increased: String)
@@ -23,8 +23,9 @@ data class IncreaseQuestion(val article: String, val list: ShoppingList, val qua
  * Fehler hier ändert daran nichts. Ist nichts eingerichtet, passiert nichts.
  */
 class Shopping(private val api: Api, private val prefs: Prefs, private val scope: CoroutineScope) {
-    private val waiting = LinkedHashSet<String>()
-    private var timer: Job? = null
+    private val collected = Withdrawals()
+    private val waiting = LinkedHashMap<String, Withdrawal>()
+    private var editing = false
     private var loading = false
 
     private val _question = MutableStateFlow<ShoppingQuestion?>(null)
@@ -36,26 +37,44 @@ class Shopping(private val api: Api, private val prefs: Prefs, private val scope
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    /** Kurz warten, damit mehrmaliges Entnehmen hintereinander nur eine Frage auslöst. */
-    fun taken(article: String, waitMillis: Long = 1_200) {
+    /** Packungen geändert, beim Entnehmen ist [delta] negativ. */
+    fun packsChanged(article: String, delta: Int) {
         if (Variant.SOLO) return // Die Anbindung läuft über den Server
-        waiting += article
-        timer?.cancel()
-        timer = scope.launch {
-            delay(waitMillis)
-            scope.launch { next() } // eigene Coroutine: Weiteres Entnehmen bricht nur das Warten ab, nicht die Abfrage
-        }
+        collected.changed(article, delta)
+        askIfClosed()
+    }
+
+    fun deleted(article: String) {
+        if (Variant.SOLO) return
+        collected.deleted(article)
+        askIfClosed()
+    }
+
+    /**
+     * Solange Detailblatt oder Formular offen sind, wird nicht gefragt. Sonst erscheint das Fenster mitten beim Tippen
+     * und ein Knopf darin wird versehentlich getroffen.
+     */
+    fun editing(open: Boolean) {
+        editing = open
+        askIfClosed()
+    }
+
+    private fun askIfClosed() {
+        if (editing) return
+        collected.drain().forEach { w -> waiting[w.article] = waiting[w.article]?.plus(w) ?: w }
+        scope.launch { next() }
     }
 
     private suspend fun next() {
         if (loading || _question.value != null || _increase.value != null) return
-        val article = waiting.firstOrNull() ?: return
+        val withdrawal = waiting.values.firstOrNull() ?: return
+        val article = withdrawal.article
         waiting -= article
         loading = true
         attempt("„$article“ steht nicht auf der Einkaufsliste.") {
             val answer = api.json.decodeFromString(ShoppingLists.serializer(), api.get("/shopping-lists"))
             if (answer.enabled && answer.lists.isNotEmpty()) {
-                _question.value = ShoppingQuestion(article, answer.lists, prefs.lastShoppingList)
+                _question.value = ShoppingQuestion(withdrawal, answer.lists, prefs.lastShoppingList)
             }
         }
         loading = false
@@ -64,7 +83,7 @@ class Shopping(private val api: Api, private val prefs: Prefs, private val scope
 
     /** Antwort auf die Frage. null = auf keine Liste. */
     fun answer(list: ShoppingList?) {
-        val article = _question.value?.article ?: return
+        val article = _question.value?.withdrawal?.article ?: return
         _question.value = null
         scope.launch {
             if (list != null) {

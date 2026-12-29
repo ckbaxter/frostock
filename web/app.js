@@ -188,23 +188,52 @@ async function write(action, successMessage) {
 
 /* ---------- Einkaufsliste (eigene App, optional) ---------- */
 
-const shopping = { queue: [], timer: null, open: false };
+const shopping = { taken: new Map(), queue: [], open: false };
+const DIALOG_LOCK_MS = 800;
 
-/* Nach dem Entnehmen fragen, auf welche Einkaufsliste der Artikel soll. Kurz warten, damit mehrmaliges Entnehmen
-   hintereinander nur eine Frage auslöst. Entnommen ist der Artikel da schon, unabhängig von der Antwort. */
-function askShoppingList(name, delay = 1200) {
-  if (!shopping.queue.includes(name)) shopping.queue.push(name);
-  clearTimeout(shopping.timer);
-  shopping.timer = setTimeout(showShoppingDialog, delay);
+/* Nach der Einkaufsliste wird erst gefragt, wenn der Artikeldialog zu ist, damit beim Tippen nichts dazwischenspringt.
+   Entnommen ist der Artikel da schon, unabhängig von der Antwort. Zurückgebuchte Packungen heben die Frage auf. */
+function packsChanged(name, delta) {
+  const entry = shopping.taken.get(name) || { name, packs: 0, deleted: false };
+  entry.packs = Math.max(0, entry.packs - delta);
+  if (entry.packs || entry.deleted) shopping.taken.set(name, entry); else shopping.taken.delete(name);
+  flushShopping();
+}
+
+function articleDeleted(name) {
+  shopping.taken.set(name, { packs: 0, ...shopping.taken.get(name), name, deleted: true });
+  flushShopping();
+}
+
+function flushShopping() {
+  if ($("#dlg").open) return;
+  shopping.queue.push(...shopping.taken.values());
+  shopping.taken.clear();
+  showShoppingDialog();
+}
+
+/* Öffnet einen Dialog, dessen Knöpfe erst nach kurzer Zeit reagieren, damit kein laufendes Tippen antwortet. */
+function showLocked(dlg, focus) {
+  const buttons = [...dlg.querySelectorAll("button")];
+  const block = (event) => event.preventDefault();
+  buttons.forEach((b) => { b.disabled = true; });
+  dlg.addEventListener("cancel", block);
+  dlg.showModal();
+  setTimeout(() => {
+    buttons.forEach((b) => { b.disabled = false; });
+    dlg.removeEventListener("cancel", block);
+    (dlg.querySelector(focus) || buttons[0]).focus();
+  }, DIALOG_LOCK_MS);
 }
 
 async function showShoppingDialog() {
   if (shopping.open || !shopping.queue.length) return;
   shopping.open = true;
-  const name = shopping.queue.shift();
+  const entry = shopping.queue.shift();
+  const { name } = entry;
   try {
     const { enabled, lists } = await api("GET", "/shopping-lists");
-    if (enabled && lists.length) await chooseShoppingList(name, lists);
+    if (enabled && lists.length) await chooseShoppingList(entry, lists);
   } catch (err) {
     if (err.status !== 401) toast(`„${name}“ steht nicht auf der Einkaufsliste. ${err instanceof ApiError ? err.message : "Keine Verbindung zum Server."}`);
   } finally {
@@ -214,20 +243,20 @@ async function showShoppingDialog() {
 }
 
 /* Eigener Dialog, weil das Detailblatt des Artikels darunter offen bleiben kann */
-async function chooseShoppingList(name, lists) {
+async function chooseShoppingList({ name, packs, deleted }, lists) {
+  const summary = deleted ? "gelöscht" : `${packs} ${packs === 1 ? "Packung" : "Packungen"} entnommen`;
   const last = localStorage.getItem("frostock.shoppingList");
   const dlg = document.createElement("dialog");
   dlg.className = "dlg";
   dlg.innerHTML = `
     <form method="dialog">
       <div class="dlg-head"><h3>Auf die Einkaufsliste?</h3></div>
-      <div class="dlg-body"><p style="margin-top:0">Auf welche Liste soll „${esc(name)}“?</p>
+      <div class="dlg-body"><p style="margin-top:0">„${esc(name)}“ · ${summary}</p>
         <div class="shop-lists">${lists.map((l) => `<button class="btn ${l.id === last ? "primary" : ""}" value="${esc(l.id)}">${esc(l.name)}</button>`).join("")}</div></div>
       <div class="dlg-foot"><button class="btn" value="">Auf keine</button></div>
     </form>`;
   document.body.append(dlg);
-  (dlg.querySelector(".primary") || dlg.querySelector("button")).autofocus = true;
-  dlg.showModal();
+  showLocked(dlg, ".primary");
   await new Promise((resolve) => dlg.addEventListener("close", resolve, { once: true }));
   const list = lists.find((l) => l.id === dlg.returnValue);
   dlg.remove();
@@ -255,10 +284,10 @@ async function askIncrease(name, list, { quantity, increasedQuantity }) {
     <form method="dialog">
       <div class="dlg-head"><h3>Menge erhöhen?</h3></div>
       <div class="dlg-body"><p style="margin:0">„${esc(name)}“ steht schon auf der Liste ${esc(list.name)}${quantity ? ` (${esc(quantity)})` : ""}.</p></div>
-      <div class="dlg-foot"><button class="btn" value="" autofocus>So lassen</button><button class="btn primary" value="yes">Auf ${esc(increasedQuantity)} erhöhen</button></div>
+      <div class="dlg-foot"><button class="btn" value="">So lassen</button><button class="btn primary" value="yes">Auf ${esc(increasedQuantity)} erhöhen</button></div>
     </form>`;
   document.body.append(dlg);
-  dlg.showModal();
+  showLocked(dlg, "button");
   await new Promise((resolve) => dlg.addEventListener("close", resolve, { once: true }));
   dlg.remove();
   return dlg.returnValue === "yes";
@@ -743,6 +772,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (dlg.open) return;
     delete dlg.dataset.detail;
     ui.detailId = null;
+    flushShopping();
   });
 });
 
@@ -1104,7 +1134,7 @@ document.addEventListener("click", async (event) => {
       const a = state.articles.get(id);
       if (!a) return;
       await write(() => api("POST", `/articles/${id}/adjust`, { field, delta: Number(delta), version: a.version }));
-      if (field === "packs" && Number(delta) < 0 && a.packs > 0) askShoppingList(a.name);
+      if (field === "packs" && (Number(delta) > 0 || a.packs > 0)) packsChanged(a.name, Number(delta));
       return;
     }
     if (d.opened) {
@@ -1125,7 +1155,7 @@ document.addEventListener("click", async (event) => {
       if (!a || !confirm(`„${a.name}“ wirklich löschen? Der Eintrag bleibt im Verlauf sichtbar.`)) return;
       await write(() => api("DELETE", `/articles/${a.id}?version=${a.version}`), "Gelöscht.");
       closeDialog();
-      askShoppingList(a.name, 0);
+      articleDeleted(a.name);
       return;
     }
     if (d.catToggle !== undefined && t.hasAttribute("data-cat-toggle")) {
@@ -1236,7 +1266,7 @@ document.addEventListener("change", async (event) => {
   input.blur();
   try {
     await write(() => api("PATCH", `/articles/${id}`, { version: a.version, [field]: value }), "Gespeichert.");
-    if (field === "packs" && value < a.packs) askShoppingList(a.name);
+    if (field === "packs") packsChanged(a.name, value - a.packs);
   } catch (err) {
     // Meldung kommt aus write()
   }

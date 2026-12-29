@@ -325,3 +325,56 @@ def test_falscher_code(open_page, browser, server):
     page.get_by_role("button", name="Koppeln").click()
     expect(page.locator("[data-error]")).to_have_text("Der Kopplungscode stimmt nicht.")
     context.close()
+
+
+def test_einkaufsliste_erst_beim_schliessen(open_page):
+    page = open_page(service_workers="block")
+    posted = []
+
+    def lists(route):
+        route.fulfill(json={"enabled": True, "lists": [{"id": "woche", "name": "Wocheneinkauf"}]})
+
+    def add(route):
+        posted.append(route.request.post_data_json)
+        route.fulfill(json={})
+
+    page.route("**/api/v1/shopping-lists", lists)
+    page.route("**/api/v1/shopping-lists/woche/items", add)
+
+    freezer = api(page, "POST", "/freezers", {"name": "Truhe"})
+    compartment = api(page, "POST", "/compartments", {"freezerId": freezer["id"], "number": 1})
+    api(page, "POST", "/articles", {"name": "Erbsen", "packs": 3, "frozenOn": "2026-12-01", "compartmentId": compartment["id"]})
+
+    detail = page.locator("#dlg")
+    packs = detail.locator(".stepper").filter(has_text="Packungen")
+    question = page.locator("dialog").filter(has_text="Auf die Einkaufsliste?")
+
+    # Entnommen und zurückgebucht: keine Frage
+    page.locator("[data-article]").filter(has_text="Erbsen").first.click()
+    packs.get_by_role("button", name="-1").click()
+    expect(packs.locator("input")).to_have_value("2")
+    packs.get_by_role("button", name="+1").click()
+    expect(packs.locator("input")).to_have_value("3")
+    detail.get_by_role("button", name="Fertig").click()
+    page.wait_for_timeout(500)
+    expect(question).to_have_count(0)
+
+    # Zweimal entnommen: eine Frage, aber erst nach dem Schließen und anfangs gesperrt
+    page.locator("[data-article]").filter(has_text="Erbsen").first.click()
+    packs.get_by_role("button", name="-1").click()
+    expect(packs.locator("input")).to_have_value("2")
+    packs.get_by_role("button", name="-1").click()
+    expect(packs.locator("input")).to_have_value("1")
+    page.wait_for_timeout(1500)
+    expect(question).to_have_count(0)
+    detail.get_by_role("button", name="Fertig").click()
+    expect(question).to_contain_text("„Erbsen“ · 2 Packungen entnommen")
+    choose = question.get_by_role("button", name="Wocheneinkauf")
+    expect(choose).to_be_disabled()
+    page.keyboard.press("Escape")
+    expect(question).to_be_visible()
+    expect(choose).to_be_enabled()
+    choose.click()
+    expect(question).to_have_count(0)
+    expect(page.get_by_text("steht jetzt auf der Liste Wocheneinkauf")).to_be_visible()
+    assert posted == [{"name": "Erbsen"}]
