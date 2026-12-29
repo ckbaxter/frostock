@@ -48,6 +48,7 @@ def make_certificates():
 
 # Eine Kopie der System-Zertifikate mit unserem dazu wird über den schreibgeschützten Ordner gelegt. Seit Android 14
 # liegen die Zertifikate in einem Modul, dann auch dort, in der Umgebung von Zygote, aus der jede App startet.
+# Manche Treffer von pidof leben nur kurz. Ist ein Prozess schon wieder weg, ist das kein Fehler.
 TRUST = """set -e
 system=/system/etc/security/cacerts
 module=/apex/com.android.conscrypt/cacerts
@@ -62,7 +63,7 @@ chmod 644 $system/*
 chcon u:object_r:system_file:s0 $system $system/*
 if [ -d $module ]; then
   for pid in $(pidof zygote64) $(pidof zygote); do
-    nsenter --mount=/proc/$pid/ns/mnt -- /bin/mount --bind $system $module
+    nsenter --mount=/proc/$pid/ns/mnt -- /bin/mount --bind $system $module || [ ! -d /proc/$pid ]
   done
 fi
 """
