@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-29
+
+- Technische Komponenten im Hintergrund wurden aktualisiert (core-ktx 1.16.0 → 1.20.0).
+
 ## [1.14.1] - 2026-12-28
 
 - Behoben: Bei einzelnen Artikeln reagierte im geöffneten Detailblatt keine Taste und kein Eingabefeld. Es traf Artikel, deren Angaben samt Verlauf den Bildschirm fast genau füllten.
